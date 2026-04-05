@@ -121,28 +121,28 @@ const App: React.FC = () => {
 
   if (gameState === 'menu') {
     return (
-      <div className="game-wrapper min-h-screen flex flex-col items-center justify-center bg-slate-900 text-white p-4 cursor-pointer" title="Click anywhere to start the beat">
-        <div className="max-w-xl w-full text-center space-y-8 animate-in fade-in zoom-in duration-700">
+      <div className="game-wrapper menu-screen min-h-screen flex flex-col items-center justify-center bg-slate-900 text-white p-4 cursor-pointer" title="Click anywhere to start the beat">
+        <div className="menu-content max-w-xl w-full text-center space-y-6 animate-in fade-in zoom-in duration-700">
            <div className="relative inline-block">
-             <h1 className="text-6xl font-black italic tracking-tighter text-yellow-400 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)] transform -rotate-2">
+             <h1 className="menu-title text-6xl font-black italic tracking-tighter text-yellow-400 drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)] transform -rotate-2">
                SUNSET<br/>BRAWLER
              </h1>
              <div className="absolute -top-4 -right-8 bg-red-600 px-2 py-1 text-xs font-bold rotate-12 uppercase">Chaos Beach</div>
            </div>
 
-           <div className="space-y-4">
+           <div className="menu-actions space-y-3">
              <button 
                 onClick={(e) => {
                   e.stopPropagation();
                   setGameState('playing');
                 }}
-                className="w-full py-6 bg-yellow-400 text-black text-2xl font-bold hover:bg-white hover:scale-105 active:scale-95 transition-all border-b-8 border-yellow-700 shadow-[0_20px_0_rgba(0,0,0,0.2)]"
+                className="menu-start-btn w-full py-5 bg-yellow-400 text-black text-2xl font-bold hover:bg-white hover:scale-105 active:scale-95 transition-all border-b-8 border-yellow-700 shadow-[0_20px_0_rgba(0,0,0,0.2)]"
              >
                START GAME
              </button>
-             <div className="bg-slate-800 p-6 border-2 border-slate-700 rounded-lg text-left space-y-4 shadow-xl">
+             <div className="menu-manual bg-slate-800 p-4 border-2 border-slate-700 rounded-lg text-left space-y-3 shadow-xl">
                 <h3 className="text-sm font-bold text-yellow-400 border-b border-slate-600 pb-2 uppercase">Arcade Manual</h3>
-                <div className="grid grid-cols-2 gap-4 text-[10px] leading-relaxed">
+                <div className="grid grid-cols-2 gap-3 text-[10px] leading-relaxed">
                   <div className="flex items-center gap-2"><span className="bg-slate-700 px-2 py-1 rounded">WASD</span> MOVE</div>
                   <div className="flex items-center gap-2"><span className="bg-slate-700 px-2 py-1 rounded">J</span> JAB</div>
                   <div className="flex items-center gap-2"><span className="bg-slate-700 px-2 py-1 rounded">K</span> STRAIGHT</div>
@@ -157,9 +157,9 @@ const App: React.FC = () => {
              </div>
            </div>
 
-           <div className="flex flex-col items-center pt-4 space-y-4">
+           <div className="menu-audio flex flex-col items-center pt-2 space-y-3">
              <div className="flex flex-col items-center">
-               <span className="text-[10px] text-slate-500 uppercase mb-3 font-bold tracking-widest">Master Volume</span>
+               <span className="text-[10px] text-slate-500 uppercase mb-2 font-bold tracking-widest">Master Volume</span>
                <input 
                  type="range" 
                  min="0" max="1" step="0.01" 
@@ -180,7 +180,7 @@ const App: React.FC = () => {
              </button>
            </div>
 
-           <p className="text-[10px] text-slate-600 pt-8 animate-pulse font-bold tracking-widest uppercase italic">
+           <p className="menu-footer text-[10px] text-slate-600 pt-4 animate-pulse font-bold tracking-widest uppercase italic">
              powered by <a 
                href="https://dolfo-melo.com.br/" 
                target="_blank" 

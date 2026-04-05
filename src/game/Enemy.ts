@@ -51,7 +51,7 @@ export class Enemy extends Entity {
     if (isBoss) {
       this.spriteManager = new SpriteManager();
 
-      if (hp >= 500) {
+      if (hp >= 300) {
         // BossTwo (Phase 5) — Crab sprite sheet (7 columns × 5 rows, 5 frames per animation)
         // Row 0: Idle, Row 1: Walk, Row 2: Attack 1, Row 3: Attack 2, Row 4: Death
         this.spriteScale = 1.8;
@@ -168,7 +168,7 @@ export class Enemy extends Entity {
     this.facing = dx > 0 ? 1 : -1;
 
     // Boss Ability: Projectiles (Phase 5)
-    if (this.isBoss && this.maxHp >= 500 && this.projectileCooldown === 0 && dist > 150) {
+    if (this.isBoss && this.maxHp >= 300 && this.projectileCooldown === 0 && dist > 150) {
       if (Math.random() < 0.01) {
         this.isCastingProjectiles = true;
         this.castTimer = 90;
@@ -195,11 +195,11 @@ export class Enemy extends Entity {
     } else {
       this.setState(EntityState.IDLE);
       // BossTwo (Phase 5) attacks slower than BossOne (Phase 3)
-      const bossInterval = this.maxHp >= 500 ? 35 : 20;
+      const bossInterval = this.maxHp >= 300 ? 35 : 20;
       if (this.aiTick % (this.isBoss ? bossInterval : 40) === 0) {
         this.nextAttackType = Math.random() > 0.4 ? EntityState.ATTACKING_JAB : EntityState.ATTACKING_STRAIGHT;
         this.setState(EntityState.WINDING_UP);
-        this.windupTimer = this.maxHp >= 500 ? 20 : 15;
+        this.windupTimer = this.maxHp >= 300 ? 20 : 15;
       }
     }
   }

@@ -148,7 +148,7 @@ export class GameEngine {
     const target = PHASE_TARGETS[this.phase - 1] || 99999;
     if (this.chaos >= target && !this.bossSpawnedForCurrentPhase && !this.isTransitioning) {
         if (this.phase === 3) this.spawnBoss(200, 2);
-        else if (this.phase === 5) this.spawnBoss(500, 2.5);
+        else if (this.phase === 5) this.spawnBoss(375, 2.5);
         else this.isTransitioning = true;
     }
 
