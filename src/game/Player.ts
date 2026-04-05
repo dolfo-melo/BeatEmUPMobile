@@ -30,41 +30,47 @@ export class Player extends Entity {
 
     // Initialize sprite system
     this.spriteManager = new SpriteManager();
-    this.spriteScale = 0.65;
+    this.spriteScale = 1;
 
-    // Register sprite sheets with per-animation vertical offsets
-    // offsetY corrects height differences between sprite sheets
-    this.spriteManager.register('idle', {
-      path: '/sprite/player/playerIdleSprite.png',
-      frameCount: 6,
-      columns: 6,
+    // Register sprite sheets — all new sprites are 10 frames, 1280x128 (10 cols × 1 row, 128×128 each)
+    this.spriteManager.register('running', {
+      path: '/sprite/player/playerOneRunning.png',
+      frameCount: 10,
+      columns: 10,
       rows: 1,
       offsetY: 0,
     });
-    this.spriteManager.register('walk', {
-      path: '/sprite/player/playerWalkSprite.png',
-      frameCount: 6,
-      columns: 3,
-      rows: 2,
-      offsetY: -6, // Walk frames are taller (2-row grid), pull down to align feet
+    this.spriteManager.register('jab', {
+      path: '/sprite/player/playerOneJab.png',
+      frameCount: 10,
+      columns: 10,
+      rows: 1,
+      offsetY: 0,
     });
-    this.spriteManager.register('punch', {
-      path: '/sprite/player/playerPunchSprite.png',
-      frameCount: 6,
-      columns: 6,
+    this.spriteManager.register('straight', {
+      path: '/sprite/player/playerOneStraight.png',
+      frameCount: 10,
+      columns: 10,
+      rows: 1,
+      offsetY: 0,
+    });
+    this.spriteManager.register('special', {
+      path: '/sprite/player/playerOneSpecial.png',
+      frameCount: 10,
+      columns: 10,
       rows: 1,
       offsetY: 0,
     });
 
     // Map EntityStates to sprite keys
-    this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'idle' });
-    this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'walk' });
-    this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'punch' });
-    this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'punch' });
-    this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'idle' });
-    this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'idle' });
-    this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'idle' });
-    this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'idle' });
+    this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'jab' });
+    this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'running' });
+    this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'jab' });
+    this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'straight' });
+    this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'running' });
+    this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'running' });
+    this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'running' });
+    this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'special' });
   }
 
   /**
@@ -74,6 +80,10 @@ export class Player extends Entity {
    */
   update() {
     if (this.isChargingSpecial) {
+      // Keep the special animation playing during charge
+      if (this.state !== EntityState.WINDING_UP) {
+        this.setState(EntityState.WINDING_UP);
+      }
       this.specialChargeTimer--;
       if (this.specialChargeTimer <= 0) {
         this.isChargingSpecial = false;
@@ -82,6 +92,10 @@ export class Player extends Entity {
         this.specialActiveTimer = this.SPECIAL_ACTIVE_MAX;
       }
     } else if (this.specialAttackActive) {
+      // Keep the special animation playing during blast
+      if (this.state !== EntityState.WINDING_UP) {
+        this.setState(EntityState.WINDING_UP);
+      }
       // Radial expansion of the damage zone
       this.specialAttackRadius += this.MAX_SPECIAL_RADIUS / (this.SPECIAL_ACTIVE_MAX / 1.5); 
       if (this.specialAttackRadius > this.MAX_SPECIAL_RADIUS) this.specialAttackRadius = this.MAX_SPECIAL_RADIUS;
@@ -111,7 +125,7 @@ export class Player extends Entity {
     if (keys.has('KeyE') && this.specialUnlocked && this.specialCooldownTimer === 0) {
       this.isChargingSpecial = true;
       this.specialChargeTimer = this.SPECIAL_CHARGE_MAX;
-      this.setState(EntityState.IDLE);
+      this.setState(EntityState.WINDING_UP);
       this.specialCooldownTimer = this.SPECIAL_COOLDOWN_MAX;
       onSpecial();
       return;

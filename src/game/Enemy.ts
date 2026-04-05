@@ -97,11 +97,21 @@ export class Enemy extends Entity {
           offsetY: 0,
         });
 
+        // New dedicated special animation sprite sheet (10 frames, 1280x128, 10 cols × 1 row)
+        this.spriteManager.register('bossTwo_special', {
+          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          frameCount: 10,
+          columns: 10,
+          rows: 1,
+          startFrame: 0,
+          offsetY: 0,
+        });
+
         this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'bossTwo_idle' });
         this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'bossTwo_walk' });
         this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'bossTwo_attack1' });
         this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'bossTwo_attack2' });
-        this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'bossTwo_idle' });
+        this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'bossTwo_special' });
         this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'bossTwo_walk' });
         this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'bossTwo_idle' });
         this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'bossTwo_death' });
