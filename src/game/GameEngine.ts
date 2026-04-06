@@ -27,6 +27,11 @@ export class GameEngine {
   private animationFrameId: number = 0;
   private isGameOver: boolean = false;
   private isVictory: boolean = false;
+
+  // Death animation fade-in timer
+  private deathFadeActive: boolean = false;
+  private deathFadeTimer: number = 0;
+  private readonly DEATH_FADE_DURATION: number = 180; // exactly 3 seconds at 60fps
   
   private isTransitioning: boolean = false;
   private bossSequenceActive: boolean = false;
@@ -130,6 +135,20 @@ export class GameEngine {
   private update() {
     if (this.isGameOver || this.isVictory || this.isPaused) return;
 
+    // Death fade-in: keep updating entities but count down to game over
+    if (this.deathFadeActive) {
+      this.deathFadeTimer++;
+      // Let the player entity keep animating during the fade
+      this.player.update();
+      this.enemies.forEach(e => e.update());
+      // Report stats every frame so defeat music triggers immediately (hp=0)
+      if (this.deathFadeTimer >= this.DEATH_FADE_DURATION) {
+        this.isGameOver = true;
+      }
+      this.updateStats();
+      return;
+    }
+
     // Hitstop provides impact feedback by briefly freezing the update
     if (this.hitstopTimer > 0) {
       this.hitstopTimer--;
@@ -138,8 +157,9 @@ export class GameEngine {
 
     this.player.handleInput(this.keys, () => audioManager.playSFX(200, 'sawtooth', 0.5));
 
-    if (this.player.hp <= 0 && !this.isGameOver) {
-      this.isGameOver = true;
+    if (this.player.hp <= 0 && !this.deathFadeActive) {
+      this.deathFadeActive = true;
+      this.deathFadeTimer = 0;
       this.player.setState(EntityState.DEAD);
       return;
     }
@@ -321,6 +341,35 @@ export class GameEngine {
 
         this.ctx.restore();
     }
+
+    // Death fade-in overlay on canvas (cinematic red/black vignette)
+    if (this.deathFadeActive) {
+      const progress = Math.min(this.deathFadeTimer / this.DEATH_FADE_DURATION, 1);
+      // Ease-in curve for smoother fade
+      const easedProgress = progress * progress;
+
+      // Red tint layer
+      this.ctx.fillStyle = `rgba(127, 10, 10, ${easedProgress * 0.7})`;
+      this.ctx.fillRect(0, 0, 800, 600);
+
+      // Dark vignette from edges
+      const vignetteGrad = this.ctx.createRadialGradient(400, 300, 50, 400, 300, 450);
+      vignetteGrad.addColorStop(0, `rgba(0, 0, 0, 0)`);
+      vignetteGrad.addColorStop(1, `rgba(0, 0, 0, ${easedProgress * 0.9})`);
+      this.ctx.fillStyle = vignetteGrad;
+      this.ctx.fillRect(0, 0, 800, 600);
+
+      // Subtle screen shake during early frames
+      if (progress < 0.3) {
+        const shake = (1 - progress / 0.3) * 4;
+        this.ctx.save();
+        this.ctx.translate(
+          (Math.random() - 0.5) * shake,
+          (Math.random() - 0.5) * shake
+        );
+        this.ctx.restore();
+      }
+    }
   }
 
   private loop(timestamp: number = 0) {
@@ -345,7 +394,7 @@ export class GameEngine {
       phase: this.phase, streak: this.streak, targetChaos: target,
       specialCooldown: this.player.specialCooldownTimer / this.player.SPECIAL_COOLDOWN_MAX,
       specialUnlocked: this.player.specialUnlocked, isBossActive: this.bossSequenceActive,
-      isVictory: this.isVictory, isPaused: this.isPaused
+      isVictory: this.isVictory, isGameOver: this.isGameOver, isPaused: this.isPaused
     });
   }
 

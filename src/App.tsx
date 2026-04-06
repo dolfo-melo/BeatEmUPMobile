@@ -23,6 +23,7 @@ const App: React.FC = () => {
     specialUnlocked: false,
     isBossActive: false,
     isVictory: false,
+    isGameOver: false,
     isPaused: false
   });
 
@@ -302,7 +303,7 @@ const App: React.FC = () => {
         )}
 
         {/* KO Overlay */}
-        {stats.hp <= 0 && (
+        {stats.isGameOver && (
           <div className="absolute inset-0 bg-red-950/95 backdrop-blur-md flex flex-col items-center justify-center z-50 p-10 text-center animate-in fade-in duration-500">
             <h2 className="text-8xl text-white font-black mb-4 tracking-tighter italic animate-pulse drop-shadow-[0_0_20px_rgba(255,0,0,0.5)]">KO!</h2>
             <div className="mb-8 space-y-6">

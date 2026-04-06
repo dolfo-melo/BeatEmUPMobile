@@ -57,43 +57,43 @@ export class Enemy extends Entity {
         this.spriteScale = 1.8;
 
         this.spriteManager.register('bossTwo_idle', {
-          path: '/sprite/bossTwo/bossTwoSprite.webp',
-          frameCount: 5,
-          columns: 7,
-          rows: 5,
+          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          frameCount: 10,
+          columns: 10,
+          rows: 1,
           startFrame: 0,  // Row 0
           offsetY: 0,
         });
         this.spriteManager.register('bossTwo_walk', {
-          path: '/sprite/bossTwo/bossTwoSprite.webp',
-          frameCount: 5,
-          columns: 7,
-          rows: 5,
-          startFrame: 7,  // Row 1
+          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          frameCount: 10,
+          columns: 10,
+          rows: 1,
+          startFrame: 0,  // Row 1
           offsetY: 0,
         });
         this.spriteManager.register('bossTwo_attack1', {
-          path: '/sprite/bossTwo/bossTwoSprite.webp',
-          frameCount: 5,
-          columns: 7,
-          rows: 5,
-          startFrame: 14, // Row 2
+          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          frameCount: 10,
+          columns: 10,
+          rows: 1,
+          startFrame: 0, // Row 2
           offsetY: 0,
         });
         this.spriteManager.register('bossTwo_attack2', {
-          path: '/sprite/bossTwo/bossTwoSprite.webp',
-          frameCount: 5,
-          columns: 7,
-          rows: 5,
-          startFrame: 21, // Row 3
+          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          frameCount: 10,
+          columns: 10,
+          rows: 1,
+          startFrame: 0, // Row 3
           offsetY: 0,
         });
         this.spriteManager.register('bossTwo_death', {
-          path: '/sprite/bossTwo/bossTwoSprite.webp',
-          frameCount: 5,
-          columns: 7,
-          rows: 5,
-          startFrame: 28, // Row 4
+          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          frameCount: 10,
+          columns: 10,
+          rows: 1,
+          startFrame: 0, // Row 4
           offsetY: 0,
         });
 

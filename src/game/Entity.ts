@@ -22,7 +22,7 @@ export const ANIMATION_DATA: Record<EntityState, AnimationConfig> = {
   [EntityState.WINDING_UP]: { frames: 10, speed: 8, loop: true },
   [EntityState.DODGING]: { frames: 4, speed: 5, loop: false },
   [EntityState.HIT]: { frames: 2, speed: 10, loop: false },
-  [EntityState.DEAD]: { frames: 5, speed: 12, loop: false },
+  [EntityState.DEAD]: { frames: 10, speed: 12, loop: false },
 };
 
 /**
@@ -209,19 +209,12 @@ export class Entity {
           drawX += Math.sin(Date.now() / 20) * 4;
         }
 
-        // Handle DEAD rotation — draw falling sprite
+        // DEAD state — let the spritesheet handle the fall animation
         if (this.state === EntityState.DEAD) {
-          const fall = (this.currentFrame / 4);
-          ctx.save();
-          ctx.translate(drawX, this.y);
-          ctx.rotate(fall * Math.PI / 2);
-          ctx.translate(0, fall * 20 * s);
-          
           this.spriteManager.drawFrame(
             ctx, mapping.spriteKey, this.currentFrame,
-            0, 0, this.facing, this.spriteScale, flickerAlpha
+            drawX, this.y, this.facing, this.spriteScale, flickerAlpha
           );
-          ctx.restore();
         } else {
           this.spriteManager.drawFrame(
             ctx, mapping.spriteKey, this.currentFrame,

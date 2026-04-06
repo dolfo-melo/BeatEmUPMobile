@@ -61,15 +61,29 @@ export class Player extends Entity {
       rows: 1,
       offsetY: 0,
     });
+    this.spriteManager.register('idle', {
+      path: '/sprite/player/playerOneIdle.png',
+      frameCount: 10,
+      columns: 10,
+      rows: 1,
+      offsetY: 0,
+    });
+    this.spriteManager.register('death', {
+      path: '/sprite/player/playerOneDeath.png',
+      frameCount: 10,
+      columns: 10,
+      rows: 1,
+      offsetY: 0,
+    });
 
     // Map EntityStates to sprite keys
-    this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'jab' });
+    this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'idle' });
     this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'running' });
     this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'jab' });
     this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'straight' });
     this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'running' });
-    this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'running' });
-    this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'running' });
+    this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'idle' });
+    this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'death' });
     this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'special' });
   }
 
@@ -182,48 +196,170 @@ export class Player extends Entity {
   /**
    * SECTION: RENDERING
    * Summary: Adds visual effects for special attacks including 
-   * a preview zone during charging and a glowing blast wave.
+   * a preview zone during charging with growth effect, and a 
+   * premium multi-layered blast wave with particles and runes.
    * The character itself is rendered via sprite sheets (handled by Entity.draw).
    */
   draw(ctx: CanvasRenderingContext2D) {
-    // Draw telegraph preview while charging
+    const t = Date.now();
+    const cx = this.x;
+    const cy = this.y - 30; // Center of effects (character center)
+
+
+    // ── CHARGING PHASE: Telegraph + Energy Build-up ──
     if (this.isChargingSpecial) {
-      const pulse = Math.abs(Math.sin(Date.now() / 80)) * 20;
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.4)';
-      ctx.setLineDash([10, 5]);
-      ctx.lineWidth = 2;
+      const chargeProgress = 1 - (this.specialChargeTimer / this.SPECIAL_CHARGE_MAX);
+      
+      // Pulsing outer boundary (area preview)
+      const pulse = Math.abs(Math.sin(t / 80)) * 15;
+      ctx.save();
+      ctx.strokeStyle = `rgba(168, 85, 247, ${0.2 + chargeProgress * 0.3})`;
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2 + chargeProgress * 2;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.MAX_SPECIAL_RADIUS, 0, Math.PI * 2);
+      ctx.arc(cx, this.y, this.MAX_SPECIAL_RADIUS + pulse, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.restore();
 
-      ctx.strokeStyle = '#a855f7';
-      ctx.lineWidth = 4;
+      // Inner energy orb growing with charge
+      const orbRadius = 20 + chargeProgress * 35;
+      const orbGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbRadius);
+      orbGrad.addColorStop(0, `rgba(255, 255, 255, ${0.6 + chargeProgress * 0.4})`);
+      orbGrad.addColorStop(0.4, `rgba(200, 140, 255, ${0.4 + chargeProgress * 0.3})`);
+      orbGrad.addColorStop(1, `rgba(168, 85, 247, 0)`);
+      ctx.fillStyle = orbGrad;
       ctx.beginPath();
-      ctx.arc(this.x, this.y - 30, 40 + pulse, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Draw active blast wave
-    if (this.specialAttackActive) {
-      const progress = 1 - (this.specialActiveTimer / this.SPECIAL_ACTIVE_MAX);
-      const opacity = 1 - progress;
-      const grad = ctx.createRadialGradient(this.x, this.y - 30, 0, this.x, this.y - 30, this.specialAttackRadius);
-      grad.addColorStop(0, `rgba(168, 85, 247, ${opacity * 0.8})`);
-      grad.addColorStop(0.8, `rgba(168, 85, 247, ${opacity * 0.4})`);
-      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
-      
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(this.x, this.y - 30, this.specialAttackRadius, 0, Math.PI * 2);
+      ctx.arc(cx, cy, orbRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Shockwave ring
-      ctx.strokeStyle = `rgba(255, 255, 255, ${opacity})`;
-      ctx.lineWidth = 3;
+      // Energy particles spiraling inward
+      const particleCount = Math.floor(6 + chargeProgress * 10);
+      for (let i = 0; i < particleCount; i++) {
+        const angle = (t / 500 + i * (Math.PI * 2 / particleCount)) % (Math.PI * 2);
+        const dist = (1 - chargeProgress) * this.MAX_SPECIAL_RADIUS * 0.8 + Math.sin(t / 200 + i) * 20;
+        const px = cx + Math.cos(angle) * dist;
+        const py = cy + Math.sin(angle) * dist * 0.6; // Elliptical for perspective
+        const size = 2 + Math.random() * 3;
+        ctx.fillStyle = `rgba(${200 + Math.random() * 55}, ${130 + Math.random() * 60}, 255, ${0.4 + chargeProgress * 0.5})`;
+        ctx.beginPath();
+        ctx.arc(px, py, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rotating rune circles
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t / 800);
+      ctx.strokeStyle = `rgba(168, 85, 247, ${0.2 + chargeProgress * 0.4})`;
+      ctx.lineWidth = 1.5;
+      const runeRadius = 60 + chargeProgress * 20;
       ctx.beginPath();
-      ctx.arc(this.x, this.y - 30, this.specialAttackRadius, 0, Math.PI * 2);
+      ctx.arc(0, 0, runeRadius, 0, Math.PI * 2);
       ctx.stroke();
+      // Rune ticks
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (runeRadius - 6), Math.sin(a) * (runeRadius - 6));
+        ctx.lineTo(Math.cos(a) * (runeRadius + 6), Math.sin(a) * (runeRadius + 6));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Counter-rotating inner ring
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-t / 600);
+      ctx.strokeStyle = `rgba(255, 200, 255, ${0.15 + chargeProgress * 0.25})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, 35 + chargeProgress * 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Ground glow pulse
+      ctx.fillStyle = `rgba(168, 85, 247, ${0.05 + chargeProgress * 0.1})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, this.y, 80 + chargeProgress * 40, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ── ACTIVE BLAST PHASE: Premium Shockwave ──
+    if (this.specialAttackActive) {
+      const progress = 1 - (this.specialActiveTimer / this.SPECIAL_ACTIVE_MAX);
+      const opacity = Math.max(0, 1 - progress * 1.2);
+      const radius = this.specialAttackRadius;
+
+      // Ground distortion ring (elliptical, perspective-appropriate)
+      const groundOpacity = opacity * 0.3;
+      ctx.fillStyle = `rgba(100, 50, 180, ${groundOpacity})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, this.y, radius * 0.9, radius * 0.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Multi-layer radial gradient (core → mid → edge)
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${opacity * 0.5})`);
+      grad.addColorStop(0.15, `rgba(220, 180, 255, ${opacity * 0.6})`);
+      grad.addColorStop(0.4, `rgba(168, 85, 247, ${opacity * 0.35})`);
+      grad.addColorStop(0.7, `rgba(120, 50, 200, ${opacity * 0.15})`);
+      grad.addColorStop(1, 'rgba(80, 20, 160, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Primary shockwave ring
+      ctx.strokeStyle = `rgba(255, 255, 255, ${opacity * 0.9})`;
+      ctx.lineWidth = 3 + (1 - progress) * 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Secondary inner ring (trailing)
+      if (radius > 40) {
+        const innerRadius = radius * 0.65;
+        ctx.strokeStyle = `rgba(200, 150, 255, ${opacity * 0.5})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Tertiary ripple ring
+      if (radius > 80) {
+        const outerRadius = radius * 0.85;
+        ctx.strokeStyle = `rgba(168, 85, 247, ${opacity * 0.3})`;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Energy sparks along the shockwave edge
+      const sparkCount = Math.floor(12 + progress * 8);
+      for (let i = 0; i < sparkCount; i++) {
+        const angle = (t / 300 + i * (Math.PI * 2 / sparkCount)) % (Math.PI * 2);
+        const sparkDist = radius + (Math.random() - 0.5) * 20;
+        const sx = cx + Math.cos(angle) * sparkDist;
+        const sy = cy + Math.sin(angle) * sparkDist;
+        const sparkSize = 1 + Math.random() * 2.5;
+        ctx.fillStyle = `rgba(255, ${200 + Math.random() * 55}, 255, ${opacity * (0.3 + Math.random() * 0.5)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sparkSize, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Flash burst on initial frames
+      if (progress < 0.1) {
+        const flashOpacity = (1 - progress / 0.1) * 0.4;
+        ctx.fillStyle = `rgba(255, 255, 255, ${flashOpacity})`;
+        ctx.fillRect(0, 0, 800, 600);
+      }
     }
     
     // Render the character (sprite or procedural fallback via Entity.draw)
