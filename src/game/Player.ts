@@ -30,7 +30,7 @@ export class Player extends Entity {
 
     // Initialize sprite system
     this.spriteManager = new SpriteManager();
-    this.spriteScale = 1;
+    this.spriteScale = 1.2;
 
     // Register sprite sheets — all new sprites are 10 frames, 1280x128 (10 cols × 1 row, 128×128 each)
     this.spriteManager.register('running', {
@@ -38,42 +38,42 @@ export class Player extends Entity {
       frameCount: 10,
       columns: 10,
       rows: 1,
-      offsetY: 0,
+      offsetY: 3,
     });
     this.spriteManager.register('jab', {
       path: '/sprite/player/playerOneJab.png',
       frameCount: 10,
       columns: 10,
       rows: 1,
-      offsetY: 0,
+      offsetY: 3,
     });
     this.spriteManager.register('straight', {
       path: '/sprite/player/playerOneStraight.png',
       frameCount: 10,
       columns: 10,
       rows: 1,
-      offsetY: 0,
+      offsetY: 3,
     });
     this.spriteManager.register('special', {
       path: '/sprite/player/playerOneSpecial.png',
       frameCount: 10,
       columns: 10,
       rows: 1,
-      offsetY: 0,
+      offsetY: 3,
     });
     this.spriteManager.register('idle', {
       path: '/sprite/player/playerOneIdle.png',
       frameCount: 10,
       columns: 10,
       rows: 1,
-      offsetY: 0,
+      offsetY: 3,
     });
     this.spriteManager.register('death', {
       path: '/sprite/player/playerOneDeath.png',
       frameCount: 10,
       columns: 10,
       rows: 1,
-      offsetY: 0,
+      offsetY: 3,
     });
 
     // Map EntityStates to sprite keys

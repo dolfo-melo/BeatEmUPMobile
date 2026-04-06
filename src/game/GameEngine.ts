@@ -33,11 +33,19 @@ export class GameEngine {
   private deathFadeTimer: number = 0;
   private readonly DEATH_FADE_DURATION: number = 180; // exactly 3 seconds at 60fps
   
+  // Victory animation fade-in timer
+  private victoryFadeActive: boolean = false;
+  private victoryFadeTimer: number = 0;
+  private readonly VICTORY_FADE_DURATION: number = 180; // 3 seconds
+  
   private isTransitioning: boolean = false;
   private bossSequenceActive: boolean = false;
   private bossSpawnedForCurrentPhase: boolean = false;
 
   private hitstopTimer: number = 0;
+  private gameStartTimer: number = 240; // 4 seconds (fade-in, hold, fade-out)
+  private bossIntroTimer: number = 0;   // 2 seconds when boss appears
+  private currentBoss: Enemy | null = null;
 
   // Delta time for frame-rate independent movement
   private lastFrameTime: number = 0;
@@ -115,11 +123,14 @@ export class GameEngine {
   private spawnBoss(hp: number, scale: number) {
     this.bossSequenceActive = true;
     this.bossSpawnedForCurrentPhase = true;
+    this.bossIntroTimer = 120; // Start 2-second grand entrance
+    
     // Clear old enemies for the grand entrance
     this.enemies = this.enemies.filter(e => e.state === EntityState.DEAD);
     const boss = new Enemy(this.canvas.width + 120, 450, '#fde68a', true, hp, scale);
     boss.setTarget(this.player);
     this.enemies.push(boss);
+    this.currentBoss = boss;
     
     // Spawn up to 5 total entities including the boss
     while(this.enemies.filter(e => e.state !== EntityState.DEAD).length < 5) {
@@ -135,6 +146,18 @@ export class GameEngine {
   private update() {
     if (this.isGameOver || this.isVictory || this.isPaused) return;
 
+    if (this.gameStartTimer > 0) {
+      this.gameStartTimer--;
+      this.updateStats();
+      return;
+    }
+
+    if (this.bossIntroTimer > 0) {
+      this.bossIntroTimer--;
+      this.updateStats();
+      return;
+    }
+
     // Death fade-in: keep updating entities but count down to game over
     if (this.deathFadeActive) {
       this.deathFadeTimer++;
@@ -144,6 +167,18 @@ export class GameEngine {
       // Report stats every frame so defeat music triggers immediately (hp=0)
       if (this.deathFadeTimer >= this.DEATH_FADE_DURATION) {
         this.isGameOver = true;
+      }
+      this.updateStats();
+      return;
+    }
+
+    // Victory fade-in: similar to death but golden
+    if (this.victoryFadeActive) {
+      this.victoryFadeTimer++;
+      this.player.update();
+      this.enemies.forEach(e => e.update());
+      if (this.victoryFadeTimer >= this.VICTORY_FADE_DURATION) {
+        this.isVictory = true;
       }
       this.updateStats();
       return;
@@ -168,7 +203,7 @@ export class GameEngine {
     const target = PHASE_TARGETS[this.phase - 1] || 99999;
     if (this.chaos >= target && !this.bossSpawnedForCurrentPhase && !this.isTransitioning) {
         if (this.phase === 3) this.spawnBoss(200, 2);
-        else if (this.phase === 5) this.spawnBoss(375, 2.5);
+        else if (this.phase === 5) this.spawnBoss(400, 2.5);
         else this.isTransitioning = true;
     }
 
@@ -259,8 +294,13 @@ export class GameEngine {
         this.chaos += (enemy.isBoss ? 750 : 20) * this.multiplier;
         if (enemy.isBoss) {
             this.bossSequenceActive = false;
+            this.currentBoss = null;
             if (this.phase === 3) { this.player.specialUnlocked = true; this.isTransitioning = true; }
-            else if (this.phase === 5) this.isVictory = true;
+            else if (this.phase === 5) {
+                this.victoryFadeActive = true;
+                this.victoryFadeTimer = 0;
+                // We don't set this.isVictory = true immediately anymore
+            }
         }
         this.enemies.splice(idx, 1);
         
@@ -370,6 +410,74 @@ export class GameEngine {
         this.ctx.restore();
       }
     }
+
+    // Victory fade-in overlay
+    if (this.victoryFadeActive) {
+      const progress = Math.min(this.victoryFadeTimer / this.VICTORY_FADE_DURATION, 1);
+      const easedProgress = progress * progress;
+
+      // Golden tint layer
+      this.ctx.fillStyle = `rgba(255, 215, 0, ${easedProgress * 0.4})`;
+      this.ctx.fillRect(0, 0, 800, 600);
+
+      // Bright white/gold vignette from center
+      const victoryGrad = this.ctx.createRadialGradient(400, 300, 0, 400, 300, 600);
+      victoryGrad.addColorStop(0, `rgba(255, 255, 255, ${easedProgress * 0.2})`);
+      victoryGrad.addColorStop(1, `rgba(255, 215, 0, ${easedProgress * 0.6})`);
+      this.ctx.fillStyle = victoryGrad;
+      this.ctx.fillRect(0, 0, 800, 600);
+    }
+
+    // ── TRANSITION OVERLAYS ──
+    
+    // Initial Start Transition with Fade In/Out
+    if (this.gameStartTimer > 0) {
+        let opacity = 1;
+        const totalDuration = 240; // 4s total
+        const fadeLength = 60;     // 1s fade duration
+        
+        if (this.gameStartTimer > totalDuration - fadeLength) {
+            // Fade-in phase (initial 1 second as timer goes 240 -> 180)
+            opacity = (totalDuration - this.gameStartTimer) / fadeLength;
+        } else if (this.gameStartTimer < fadeLength) {
+            // Fade-out phase (last 1 second as timer goes 60 -> 0)
+            opacity = this.gameStartTimer / fadeLength;
+        }
+
+        this.ctx.fillStyle = `rgba(0, 0, 0, ${opacity * 0.7})`;
+        this.ctx.fillRect(0, 0, 800, 600);
+        
+        this.ctx.save();
+        this.ctx.globalAlpha = opacity;
+        const pulse = 1 + Math.sin(Date.now() / 150) * 0.05;
+        this.ctx.translate(400, 300);
+        this.ctx.scale(pulse, pulse);
+        this.ctx.fillStyle = '#facc15';
+        this.ctx.font = 'bold 40px "Press Start 2P"';
+        this.ctx.textAlign = 'center';
+        this.ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        this.ctx.shadowBlur = 10;
+        this.ctx.fillText('GET READY!', 0, 0);
+        this.ctx.restore();
+    }
+
+    // Boss Entrance Transition
+    if (this.bossIntroTimer > 0) {
+        const flash = Math.floor(Date.now() / 100) % 2 === 0;
+        this.ctx.fillStyle = flash ? 'rgba(220, 38, 38, 0.3)' : 'rgba(0, 0, 0, 0.5)';
+        this.ctx.fillRect(0, 0, 800, 600);
+        
+        this.ctx.save();
+        this.ctx.textAlign = 'center';
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.font = 'bold 40px "Press Start 2P"';
+        this.ctx.fillText('WARNING!', 400, 280);
+        
+        this.ctx.font = 'bold 20px "Press Start 2P"';
+        this.ctx.fillStyle = '#f87171';
+        this.ctx.fillText('BOSS APPROACHING', 400, 330);
+        this.ctx.restore();
+    }
   }
 
   private loop(timestamp: number = 0) {
@@ -394,7 +502,8 @@ export class GameEngine {
       phase: this.phase, streak: this.streak, targetChaos: target,
       specialCooldown: this.player.specialCooldownTimer / this.player.SPECIAL_COOLDOWN_MAX,
       specialUnlocked: this.player.specialUnlocked, isBossActive: this.bossSequenceActive,
-      isVictory: this.isVictory, isGameOver: this.isGameOver, isPaused: this.isPaused
+      isVictory: this.isVictory, isVictoryTransition: this.victoryFadeActive, 
+      isGameOver: this.isGameOver, isPaused: this.isPaused
     });
   }
 

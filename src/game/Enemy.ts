@@ -51,55 +51,45 @@ export class Enemy extends Entity {
     if (isBoss) {
       this.spriteManager = new SpriteManager();
 
-      if (hp >= 300) {
-        // BossTwo (Phase 5) — Crab sprite sheet (7 columns × 5 rows, 5 frames per animation)
-        // Row 0: Idle, Row 1: Walk, Row 2: Attack 1, Row 3: Attack 2, Row 4: Death
-        this.spriteScale = 1.8;
+      if (hp >= 400) {
+        // BossTwo (Phase 5) — Specialized Crusher Crab
+        // Using dedicated 10-frame sprite sheets (1280x128)
+        this.spriteScale = 1.5;
 
         this.spriteManager.register('bossTwo_idle', {
-          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          path: '/sprite/bossTwo/bossTwoRunning.png',
           frameCount: 10,
           columns: 10,
           rows: 1,
-          startFrame: 0,  // Row 0
+          startFrame: 0,
           offsetY: 0,
         });
         this.spriteManager.register('bossTwo_walk', {
-          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          path: '/sprite/bossTwo/bossTwoRunning.png',
           frameCount: 10,
           columns: 10,
           rows: 1,
-          startFrame: 0,  // Row 1
+          startFrame: 0,
           offsetY: 0,
         });
-        this.spriteManager.register('bossTwo_attack1', {
-          path: '/sprite/bossTwo/bossTwoSpecial.png',
+        this.spriteManager.register('bossTwo_attack', {
+          path: '/sprite/bossTwo/bossTwoAttack.png',
           frameCount: 10,
           columns: 10,
           rows: 1,
-          startFrame: 0, // Row 2
+          startFrame: 0,
           offsetY: 0,
         });
-        this.spriteManager.register('bossTwo_attack2', {
+        this.spriteManager.register('bossTwo_special', {
           path: '/sprite/bossTwo/bossTwoSpecial.png',
           frameCount: 10,
           columns: 10,
           rows: 1,
-          startFrame: 0, // Row 3
+          startFrame: 0,
           offsetY: 0,
         });
         this.spriteManager.register('bossTwo_death', {
-          path: '/sprite/bossTwo/bossTwoSpecial.png',
-          frameCount: 10,
-          columns: 10,
-          rows: 1,
-          startFrame: 0, // Row 4
-          offsetY: 0,
-        });
-
-        // New dedicated special animation sprite sheet (10 frames, 1280x128, 10 cols × 1 row)
-        this.spriteManager.register('bossTwo_special', {
-          path: '/sprite/bossTwo/bossTwoSpecial.png',
+          path: '/sprite/bossTwo/bossTwoSpecialTwo.png',
           frameCount: 10,
           columns: 10,
           rows: 1,
@@ -109,8 +99,8 @@ export class Enemy extends Entity {
 
         this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'bossTwo_idle' });
         this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'bossTwo_walk' });
-        this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'bossTwo_attack1' });
-        this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'bossTwo_attack2' });
+        this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'bossTwo_attack' });
+        this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'bossTwo_attack' });
         this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'bossTwo_special' });
         this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'bossTwo_walk' });
         this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'bossTwo_idle' });
@@ -118,31 +108,39 @@ export class Enemy extends Entity {
       } else {
         // BossOne (Phase 3) — Separate sprite sheets (640x128, 5 frames at 128x128 each)
         // Each animation is its own file: Running, Attack, Special
-        this.spriteScale = 1.2;
+        this.spriteScale = 1.5;
 
         this.spriteManager.register('bossOne_running', {
           path: '/sprite/bossOne/bossOneRunning.png',
-          frameCount: 5,
-          columns: 5,
+          frameCount: 10,
+          columns: 10,
           rows: 1,
           startFrame: 0,
-          offsetY: -6,
+          offsetY: 0,
+        });
+        this.spriteManager.register('bossOne_death', {
+          path: '/sprite/bossOne/bossOneDeath.png',
+          frameCount: 10,
+          columns: 10,
+          rows: 1,
+          startFrame: 0,
+          offsetY: 0,
         });
         this.spriteManager.register('bossOne_attack', {
           path: '/sprite/bossOne/bossOneAttack.png',
-          frameCount: 5,
-          columns: 5,
+          frameCount: 10,
+          columns: 10,
           rows: 1,
           startFrame: 0,
-          offsetY: -6,
+          offsetY: 0,
         });
         this.spriteManager.register('bossOne_special', {
           path: '/sprite/bossOne/bossOneSpecial.png',
-          frameCount: 5,
-          columns: 5,
+          frameCount: 10,
+          columns: 10,
           rows: 1,
           startFrame: 0,
-          offsetY: -6,
+          offsetY: 0,
         });
 
         this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'bossOne_running' });
@@ -151,8 +149,8 @@ export class Enemy extends Entity {
         this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'bossOne_attack' });
         this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'bossOne_attack' });
         this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'bossOne_special' });
-        this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'bossOne_special' });
-        this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'bossOne_special' });
+        this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'bossOne_running' });
+        this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'bossOne_death' });
       }
     }
   }
@@ -182,7 +180,7 @@ export class Enemy extends Entity {
       if (Math.random() < 0.01) {
         this.isCastingProjectiles = true;
         this.castTimer = 90;
-        this.setState(EntityState.IDLE);
+        this.setState(EntityState.WINDING_UP);
         return;
       }
     }
@@ -353,12 +351,33 @@ export class Enemy extends Entity {
       ctx.stroke();
     }
 
-    // Warning UI
+    // Warning UI & Special Animation Selection
     if (this.isChargingBlast || this.isCastingProjectiles) {
         ctx.save();
         ctx.translate(Math.sin(Date.now() / 20) * 4, 0); // Shake boss
-        super.draw(ctx);
+        
+        // Use a different sprite sheet for the second special (Void Orbs)
+        const originalMap = this.spriteStateMap.get(this.state);
+        if (this.isCastingProjectiles && this.spriteManager && this.spriteManager.isReady('bossTwo_death')) {
+            // Shadow
+            const s = this.scale;
+            const shadowW = this.width * s * 0.5;
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.beginPath();
+            ctx.ellipse(this.x, this.y, shadowW, 5 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw the special two animation (leveraging the registered death sheet)
+            this.spriteManager.drawFrame(
+                ctx, 'bossTwo_death', this.currentFrame,
+                this.x, this.y, this.facing, this.spriteScale, 1
+            );
+        } else {
+            super.draw(ctx);
+        }
+        
         ctx.restore();
+        
         ctx.fillStyle = '#ff0000';
         ctx.font = 'bold 12px "Press Start 2P"';
         ctx.textAlign = 'center';
@@ -367,6 +386,18 @@ export class Enemy extends Entity {
     }
 
     super.draw(ctx);
+  }
+
+  takeDamage(amount: number, knockbackDir: number = 0) {
+    const wasAlive = this.hp > 0;
+    const result = super.takeDamage(amount, knockbackDir);
+    
+    // For bosses, ensure they stay on screen for 2s (120 frames) during death animation
+    if (this.isBoss && wasAlive && this.hp <= 0) {
+      this.stateTimer = 120;
+    }
+    
+    return result;
   }
 
   protected getColor(): string {

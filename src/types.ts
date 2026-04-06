@@ -22,6 +22,7 @@ export interface GameStats {
   specialUnlocked: boolean;
   isBossActive: boolean;
   isVictory: boolean;
+  isVictoryTransition: boolean; 
   isGameOver: boolean;
   isPaused: boolean;
 }

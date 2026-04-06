@@ -22,7 +22,7 @@ const App: React.FC = () => {
     specialCooldown: 0,
     specialUnlocked: false,
     isBossActive: false,
-    isVictory: false,
+    isVictoryTransition: false,
     isGameOver: false,
     isPaused: false
   });
@@ -38,7 +38,7 @@ const App: React.FC = () => {
       theme = ThemeType.MENU;
     } else if (isDead) {
       theme = ThemeType.DEFEAT;
-    } else if (stats.isVictory) {
+    } else if (stats.isVictory || stats.isVictoryTransition) {
       theme = ThemeType.VICTORY;
     } else if (stats.isBossActive) {
       theme = stats.phase === 3 ? ThemeType.BOSS_1 : ThemeType.BOSS_2;
@@ -54,7 +54,7 @@ const App: React.FC = () => {
       prevAudioKey.current = currentKey;
       audioManager.playTheme(theme, true);
     }
-  }, [gameState, stats.isPaused, stats.phase, stats.isBossActive, stats.isVictory, stats.hp <= 0]);
+  }, [gameState, stats.isPaused, stats.phase, stats.isBossActive, stats.isVictory, stats.isVictoryTransition, stats.hp <= 0]);
 
   // Handle first interaction for autoplay policy
   useEffect(() => {
