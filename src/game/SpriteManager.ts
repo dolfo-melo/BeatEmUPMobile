@@ -24,30 +24,39 @@ export interface SpriteSheetConfig {
 }
 
 export class SpriteManager {
-  private images: Map<string, HTMLImageElement> = new Map();
-  private configs: Map<string, SpriteSheetConfig> = new Map();
-  private loaded: Map<string, boolean> = new Map();
+  private static images: Map<string, HTMLImageElement> = new Map();
+  private static configs: Map<string, SpriteSheetConfig> = new Map();
+  private static loaded: Map<string, boolean> = new Map();
+  private static loadingInProgress: Map<string, boolean> = new Map();
   /** Cache of pre-extracted frame bitmaps: key → frame index → ImageBitmap */
-  private frameCache: Map<string, Map<number, ImageBitmap>> = new Map();
+  private static frameCache: Map<string, Map<number, ImageBitmap>> = new Map();
 
   /**
-   * Registers and begins loading a sprite sheet.
+   * Registers and begins loading a sprite sheet. 
+   * If the key is already registered and loaded, it returns immediately to save memory.
    */
   register(key: string, config: SpriteSheetConfig) {
-    this.configs.set(key, config);
-    this.loaded.set(key, false);
+    // If already registered or loading, skip redundant work
+    if (SpriteManager.configs.has(key)) return;
+    if (SpriteManager.loadingInProgress.has(key)) return;
+
+    SpriteManager.configs.set(key, config);
+    SpriteManager.loaded.set(key, false);
+    SpriteManager.loadingInProgress.set(key, true);
 
     const img = new Image();
     img.src = config.path;
     img.onload = () => {
-      this.loaded.set(key, true);
+      SpriteManager.loaded.set(key, true);
+      SpriteManager.loadingInProgress.delete(key);
       // Pre-extract frames into ImageBitmap cache for performance
       this.cacheFrames(key, img, config);
     };
     img.onerror = () => {
+      SpriteManager.loadingInProgress.delete(key);
       console.warn(`SpriteManager: Failed to load sprite "${key}" from ${config.path}`);
     };
-    this.images.set(key, img);
+    SpriteManager.images.set(key, img);
   }
 
   /**
@@ -55,6 +64,8 @@ export class SpriteManager {
    * This avoids recalculating source rectangles every draw call.
    */
   private async cacheFrames(key: string, img: HTMLImageElement, config: SpriteSheetConfig) {
+    if (SpriteManager.frameCache.has(key)) return;
+
     const cache = new Map<number, ImageBitmap>();
     const frameW = img.naturalWidth / config.columns;
     const frameH = img.naturalHeight / config.rows;
@@ -74,24 +85,23 @@ export class SpriteManager {
       }
     }
 
-    this.frameCache.set(key, cache);
+    SpriteManager.frameCache.set(key, cache);
   }
 
   /**
    * Returns true if the sprite sheet for the given key is loaded and ready.
    */
   isReady(key: string): boolean {
-    return this.loaded.get(key) === true;
+    return SpriteManager.loaded.get(key) === true;
   }
 
   /**
    * Returns the frame dimensions for a loaded sprite.
-   * Useful for aligning hitboxes to actual sprite size.
    */
   getFrameSize(key: string): { width: number; height: number } | null {
-    const img = this.images.get(key);
-    const config = this.configs.get(key);
-    if (!img || !config || !this.loaded.get(key)) return null;
+    const img = SpriteManager.images.get(key);
+    const config = SpriteManager.configs.get(key);
+    if (!img || !config || !SpriteManager.loaded.get(key)) return null;
     return {
       width: img.naturalWidth / config.columns,
       height: img.naturalHeight / config.rows,
@@ -102,21 +112,13 @@ export class SpriteManager {
    * Returns the configured offsetY for a sprite key (defaults to 0).
    */
   getOffsetY(key: string): number {
-    const config = this.configs.get(key);
+    const config = SpriteManager.configs.get(key);
     return config?.offsetY ?? 0;
   }
 
   /**
    * Draws a specific frame from a sprite sheet onto the canvas.
-   * Uses cached ImageBitmap when available for better performance.
-   * @param ctx - Canvas rendering context
-   * @param key - Registered sprite sheet key
-   * @param frameIndex - Which frame to draw (0-indexed)
-   * @param x - Center X position on canvas
-   * @param y - Bottom Y position on canvas (feet position)
-   * @param facing - 1 for right, -1 for left
-   * @param scale - Size multiplier
-   * @param alpha - Opacity (for invincibility flicker)
+   * Uses shared static cache for memory efficiency.
    */
   drawFrame(
     ctx: CanvasRenderingContext2D,
@@ -128,9 +130,9 @@ export class SpriteManager {
     scale: number = 1,
     alpha: number = 1
   ): boolean {
-    const img = this.images.get(key);
-    const config = this.configs.get(key);
-    if (!img || !config || !this.loaded.get(key)) return false;
+    const img = SpriteManager.images.get(key);
+    const config = SpriteManager.configs.get(key);
+    if (!img || !config || !SpriteManager.loaded.get(key)) return false;
 
     const frameW = img.naturalWidth / config.columns;
     const frameH = img.naturalHeight / config.rows;
@@ -138,7 +140,7 @@ export class SpriteManager {
     // Clamp frame index
     const frame = Math.min(frameIndex, config.frameCount - 1);
 
-    // Destination size — scale the sprite to look right in the game
+    // Destination size
     const destW = frameW * scale;
     const destH = frameH * scale;
 
@@ -149,24 +151,21 @@ export class SpriteManager {
     ctx.globalAlpha = alpha;
     ctx.translate(x, y + oY);
 
-    // Flip horizontally for left-facing
     if (facing === -1) {
       ctx.scale(-1, 1);
     }
 
-    // Try using cached ImageBitmap first (faster)
-    const cachedFrames = this.frameCache.get(key);
+    // Use shared frame cache
+    const cachedFrames = SpriteManager.frameCache.get(key);
     const cachedBitmap = cachedFrames?.get(frame);
 
     if (cachedBitmap) {
-      // Draw from pre-extracted bitmap (no source rect calculation needed)
       ctx.drawImage(
         cachedBitmap,
         -destW / 2, -destH,
         destW, destH
       );
     } else {
-      // Fallback: draw from full sprite sheet
       const globalFrame = frame + (config.startFrame ?? 0);
       const col = globalFrame % config.columns;
       const row = Math.floor(globalFrame / config.columns);

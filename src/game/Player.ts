@@ -16,13 +16,13 @@ export class Player extends Entity {
 
   isChargingSpecial: boolean = false;
   specialChargeTimer: number = 0;
-  readonly SPECIAL_CHARGE_MAX = 45; 
-  
+  readonly SPECIAL_CHARGE_MAX = 45;
+
   specialAttackActive: boolean = false;
   specialAttackRadius: number = 0;
   specialActiveTimer: number = 0;
-  readonly SPECIAL_ACTIVE_MAX = 60; 
-  readonly MAX_SPECIAL_RADIUS = 250; 
+  readonly SPECIAL_ACTIVE_MAX = 60;
+  readonly MAX_SPECIAL_RADIUS = 250;
 
   constructor(x: number, y: number) {
     super(x, y, 100);
@@ -91,14 +91,15 @@ export class Player extends Entity {
    * SECTION: UPDATE LOGIC
    * Summary: Manages the lifecycle of the special attack: 
    * Charging (Telegraph) -> Active (Damage) -> Cooldown.
+   * @param timeScale - Global time multiplier for slow-motion effects.
    */
-  update() {
+  update(timeScale: number = 1.0) {
     if (this.isChargingSpecial) {
       // Keep the special animation playing during charge
       if (this.state !== EntityState.WINDING_UP) {
         this.setState(EntityState.WINDING_UP);
       }
-      this.specialChargeTimer--;
+      this.specialChargeTimer -= timeScale;
       if (this.specialChargeTimer <= 0) {
         this.isChargingSpecial = false;
         this.specialAttackActive = true;
@@ -111,19 +112,20 @@ export class Player extends Entity {
         this.setState(EntityState.WINDING_UP);
       }
       // Radial expansion of the damage zone
-      this.specialAttackRadius += this.MAX_SPECIAL_RADIUS / (this.SPECIAL_ACTIVE_MAX / 1.5); 
+      this.specialAttackRadius += (this.MAX_SPECIAL_RADIUS / (this.SPECIAL_ACTIVE_MAX / 1.5)) * timeScale;
       if (this.specialAttackRadius > this.MAX_SPECIAL_RADIUS) this.specialAttackRadius = this.MAX_SPECIAL_RADIUS;
-      
-      this.specialActiveTimer--;
+
+      this.specialActiveTimer -= timeScale;
       if (this.specialActiveTimer <= 0) {
         this.specialAttackActive = false;
         this.specialAttackRadius = 0;
       }
     }
 
-    super.update();
+    super.update(timeScale);
     if (this.specialCooldownTimer > 0) {
-      this.specialCooldownTimer--;
+      this.specialCooldownTimer -= timeScale;
+      if (this.specialCooldownTimer < 0) this.specialCooldownTimer = 0;
     }
   }
 
@@ -136,7 +138,7 @@ export class Player extends Entity {
     if (this.state === EntityState.HIT || this.state === EntityState.DEAD || this.isChargingSpecial || this.specialAttackActive) return;
 
     // Trigger Special [E]
-    if (keys.has('KeyE') && this.specialUnlocked && this.specialCooldownTimer === 0) {
+    if (keys.has('KeyE') && this.specialUnlocked && this.specialCooldownTimer <= 0) {
       this.isChargingSpecial = true;
       this.specialChargeTimer = this.SPECIAL_CHARGE_MAX;
       this.setState(EntityState.WINDING_UP);
@@ -160,13 +162,13 @@ export class Player extends Entity {
     // Attack inputs
     const isAttacking = this.state === EntityState.ATTACKING_JAB || this.state === EntityState.ATTACKING_STRAIGHT;
     if (!isAttacking) {
-        if (keys.has('KeyJ')) {
-            this.setState(EntityState.ATTACKING_JAB);
-            return;
-        } else if (keys.has('KeyK')) {
-            this.setState(EntityState.ATTACKING_STRAIGHT);
-            return;
-        }
+      if (keys.has('KeyJ')) {
+        this.setState(EntityState.ATTACKING_JAB);
+        return;
+      } else if (keys.has('KeyK')) {
+        this.setState(EntityState.ATTACKING_STRAIGHT);
+        return;
+      }
     }
 
     // Directional Movement
@@ -209,7 +211,7 @@ export class Player extends Entity {
     // ── CHARGING PHASE: Telegraph + Energy Build-up ──
     if (this.isChargingSpecial) {
       const chargeProgress = 1 - (this.specialChargeTimer / this.SPECIAL_CHARGE_MAX);
-      
+
       // Pulsing outer boundary (area preview)
       const pulse = Math.abs(Math.sin(t / 80)) * 15;
       ctx.save();
@@ -361,7 +363,7 @@ export class Player extends Entity {
         ctx.fillRect(0, 0, 800, 600);
       }
     }
-    
+
     // Render the character (sprite or procedural fallback via Entity.draw)
     super.draw(ctx);
   }

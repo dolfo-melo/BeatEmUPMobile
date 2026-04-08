@@ -146,18 +146,22 @@ export class Entity {
    * SECTION: UPDATE CYCLE
    * Summary: Advances position based on velocity (physics) and increments the 
    * animation frame based on the 'speed' defined in ANIMATION_DATA.
+   * @param timeScale - Global time multiplier for slow-motion effects.
    */
-  update() {
-    if (this.invincibleTimer > 0) this.invincibleTimer--;
+  update(timeScale: number = 1.0) {
+    if (this.invincibleTimer > 0) this.invincibleTimer -= timeScale;
     
     // Simple friction-based physics
-    this.x += this.vx;
-    this.y += this.vy;
-    this.vx *= 0.8;
-    this.vy *= 0.8;
+    this.x += this.vx * timeScale;
+    this.y += this.vy * timeScale;
+    
+    // Friction also scales with time
+    const friction = Math.pow(0.8, timeScale);
+    this.vx *= friction;
+    this.vy *= friction;
 
     const config = ANIMATION_DATA[this.state];
-    this.animationTick++;
+    this.animationTick += timeScale;
     if (this.animationTick >= config.speed) {
       this.animationTick = 0;
       this.currentFrame++;
@@ -175,8 +179,9 @@ export class Entity {
     }
 
     if (this.stateTimer > 0) {
-      this.stateTimer--;
-      if (this.stateTimer === 0 && this.state === EntityState.HIT) {
+      this.stateTimer -= timeScale;
+      if (this.stateTimer <= 0 && this.state === EntityState.HIT) {
+          this.stateTimer = 0;
           this.setState(EntityState.IDLE);
       }
     }

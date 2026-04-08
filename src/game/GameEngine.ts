@@ -42,8 +42,10 @@ export class GameEngine {
   private bossSequenceActive: boolean = false;
   private bossSpawnedForCurrentPhase: boolean = false;
 
-  private hitstopTimer: number = 0;
-  private gameStartTimer: number = 240; // 4 seconds (fade-in, hold, fade-out)
+  private hitstopTimer: number = 0;    // Legacy freeze-frame
+  private slowMoTimer: number = 0;     // Cinematic time-dilation
+  private timeScale: number = 1.0;     // Global speed multiplier
+  private gameStartTimer: number = 420; // 7 seconds (cinematic intro)
   private bossIntroTimer: number = 0;   // 2 seconds when boss appears
   private currentBoss: Enemy | null = null;
 
@@ -152,6 +154,14 @@ export class GameEngine {
       return;
     }
 
+    // Time Dilation Logic
+    if (this.slowMoTimer > 0) {
+      this.slowMoTimer--;
+      this.timeScale = 0.1; // 90% slow motion
+    } else {
+      this.timeScale = 1.0;
+    }
+
     if (this.bossIntroTimer > 0) {
       this.bossIntroTimer--;
       this.updateStats();
@@ -162,8 +172,8 @@ export class GameEngine {
     if (this.deathFadeActive) {
       this.deathFadeTimer++;
       // Let the player entity keep animating during the fade
-      this.player.update();
-      this.enemies.forEach(e => e.update());
+      this.player.update(this.timeScale);
+      this.enemies.forEach(e => e.update(this.timeScale));
       // Report stats every frame so defeat music triggers immediately (hp=0)
       if (this.deathFadeTimer >= this.DEATH_FADE_DURATION) {
         this.isGameOver = true;
@@ -175,8 +185,8 @@ export class GameEngine {
     // Victory fade-in: similar to death but golden
     if (this.victoryFadeActive) {
       this.victoryFadeTimer++;
-      this.player.update();
-      this.enemies.forEach(e => e.update());
+      this.player.update(this.timeScale);
+      this.enemies.forEach(e => e.update(this.timeScale));
       if (this.victoryFadeTimer >= this.VICTORY_FADE_DURATION) {
         this.isVictory = true;
       }
@@ -187,10 +197,13 @@ export class GameEngine {
     // Hitstop provides impact feedback by briefly freezing the update
     if (this.hitstopTimer > 0) {
       this.hitstopTimer--;
-      return;
+      // We still run update(0) to allow shader effects/bloom to tick but position to stay frozen if needed
+      // Actually, we've replaced this with slow-mo, so we can phase this out or use it for "heavy" freezes
+      return; 
     }
 
     this.player.handleInput(this.keys, () => audioManager.playSFX(200, 'sawtooth', 0.5));
+    // Player.handleInput doesn't take timeScale yet, but physics in Entity.update will handle it
 
     if (this.player.hp <= 0 && !this.deathFadeActive) {
       this.deathFadeActive = true;
@@ -222,7 +235,7 @@ export class GameEngine {
     // Ground Boundaries (800x600 coordinate space)
     this.player.x = Math.max(20, Math.min(this.isTransitioning ? 850 : 780, this.player.x));
     this.player.y = Math.max(250, Math.min(580, this.player.y));
-    this.player.update();
+    this.player.update(this.timeScale);
 
     // Player Combat Collision (Normal Attacks)
     const pAttack = this.player.getAttackHitbox();
@@ -233,7 +246,7 @@ export class GameEngine {
             const dmg = this.player.state === EntityState.ATTACKING_JAB ? 9 : 18;
             if (enemy.takeDamage(dmg, this.player.facing)) {
               audioManager.playHit();
-              this.hitstopTimer = 8;
+              this.slowMoTimer = 6; // Brief cinematic slowdown on hit
               this.streak++;
             }
           }
@@ -250,6 +263,7 @@ export class GameEngine {
             // INCREASED DAMAGE: 12 -> 15 (approx 20% buff)
             if (enemy.takeDamage(15, enemy.x > this.player.x ? 1 : -1)) {
               audioManager.playHit();
+              this.slowMoTimer = 10; // Heavier slow-mo for special attacks
             }
           }
         }
@@ -258,14 +272,14 @@ export class GameEngine {
 
     // Enemy AI & Combat Update
     this.enemies.forEach((enemy, idx) => {
-      enemy.updateAI();
-      enemy.update();
+      enemy.updateAI(this.timeScale); 
+      enemy.update(this.timeScale);
 
       const eAttack = enemy.getAttackHitbox();
       if (eAttack && this.checkCollision(eAttack, this.player.getHitbox())) {
-        if (this.player.takeDamage(6, enemy.facing)) {
+        if (this.player.takeDamage(enemy.attackDamage, enemy.facing)) {
           audioManager.playHit();
-          this.hitstopTimer = 8;
+          this.slowMoTimer = 8; // Slow-mo when player gets hit too!
           this.streak = 0;
         }
       }
@@ -290,7 +304,7 @@ export class GameEngine {
       });
 
       // Cleanup dead enemies and update chaos score
-      if (enemy.state === EntityState.DEAD && enemy.stateTimer === 0) {
+      if (enemy.state === EntityState.DEAD && enemy.stateTimer <= 0) {
         this.chaos += (enemy.isBoss ? 750 : 20) * this.multiplier;
         if (enemy.isBoss) {
             this.bossSequenceActive = false;
@@ -299,7 +313,6 @@ export class GameEngine {
             else if (this.phase === 5) {
                 this.victoryFadeActive = true;
                 this.victoryFadeTimer = 0;
-                // We don't set this.isVictory = true immediately anymore
             }
         }
         this.enemies.splice(idx, 1);
@@ -319,7 +332,21 @@ export class GameEngine {
 
   private spawnReplacement() {
       const side = Math.random() > 0.5 ? -150 : 950;
-      const enemy = new Enemy(side, 250 + Math.random() * 330, this.phase >= 4 ? '#a855f7' : '#ef4444');
+      
+      // Determine enemy type variety
+      // EnemieTwo (Purple) starts appearing from Phase 4 alongside EnemieOne
+      const canSpawnTwo = this.phase >= 4;
+      const isEnemieTwo = canSpawnTwo && Math.random() > 0.5;
+      
+      const config = {
+          color: isEnemieTwo ? '#a855f7' : '#ef4444',
+          hp: isEnemieTwo ? 60 : 30,
+          scale: isEnemieTwo ? 1.3 : 1.0,
+          damage: isEnemieTwo ? 8 : 6
+      };
+
+      const enemy = new Enemy(side, 250 + Math.random() * 330, config.color, false, config.hp, config.scale);
+      enemy.attackDamage = config.damage;
       enemy.setTarget(this.player);
       this.enemies.push(enemy);
   }
@@ -432,32 +459,65 @@ export class GameEngine {
     
     // Initial Start Transition with Fade In/Out
     if (this.gameStartTimer > 0) {
-        let opacity = 1;
-        const totalDuration = 240; // 4s total
-        const fadeLength = 60;     // 1s fade duration
+        const totalDuration = 420; // 7s total
         
-        if (this.gameStartTimer > totalDuration - fadeLength) {
-            // Fade-in phase (initial 1 second as timer goes 240 -> 180)
-            opacity = (totalDuration - this.gameStartTimer) / fadeLength;
-        } else if (this.gameStartTimer < fadeLength) {
-            // Fade-out phase (last 1 second as timer goes 60 -> 0)
-            opacity = this.gameStartTimer / fadeLength;
+        // Initial 3s: 100% black background (420 to 240)
+        // From 3s to 5s (240 to 120): Fade to transparent
+        let bgOpacity = 1.0;
+        if (this.gameStartTimer < 240) {
+            bgOpacity = Math.max(0, (this.gameStartTimer - 120) / 120);
+        }
+        
+        // Final 1s fade-out for all elements (60 to 0)
+        let finalFade = 1.0;
+        if (this.gameStartTimer < 60) {
+            finalFade = this.gameStartTimer / 60;
         }
 
-        this.ctx.fillStyle = `rgba(0, 0, 0, ${opacity * 0.7})`;
+        this.ctx.fillStyle = `rgba(0, 0, 0, ${bgOpacity * finalFade})`;
         this.ctx.fillRect(0, 0, 800, 600);
         
+        // Sequential Timing Calculations
+        // Line 1: Fades in early (0-1.5s -> 420-330)
+        let op1 = 1;
+        if (this.gameStartTimer > 330) op1 = (totalDuration - this.gameStartTimer) / 90;
+        else if (this.gameStartTimer < 60) op1 = this.gameStartTimer / 60;
+
+        // Line 2: Fades in middle (3-4s -> 240-180)
+        let op2 = 0;
+        if (this.gameStartTimer <= 240) op2 = Math.min(1, (240 - this.gameStartTimer) / 60);
+        if (this.gameStartTimer < 60) op2 = this.gameStartTimer / 60;
+
+        // Cinematic Impact Shake when Line 2 completes its fade-in (at 180)
+        let sx = 0, sy = 0;
+        if (this.gameStartTimer < 190 && this.gameStartTimer > 160) {
+            const intensity = (this.gameStartTimer - 160) / 30 * 4;
+            sx = (Math.random() - 0.5) * intensity;
+            sy = (Math.random() - 0.5) * intensity;
+        }
+
         this.ctx.save();
-        this.ctx.globalAlpha = opacity;
+        this.ctx.translate(400 + sx, 300 + sy);
         const pulse = 1 + Math.sin(Date.now() / 150) * 0.05;
-        this.ctx.translate(400, 300);
         this.ctx.scale(pulse, pulse);
+
+        // Line 1: Once upon a time... (Fades in early, fades out with finalFade)
+        this.ctx.globalAlpha = op1 * finalFade;
         this.ctx.fillStyle = '#facc15';
-        this.ctx.font = 'bold 40px "Press Start 2P"';
+        this.ctx.font = 'bold 28px "Press Start 2P"'; // INCREASED FONT SIZE
         this.ctx.textAlign = 'center';
         this.ctx.shadowColor = 'rgba(0,0,0,0.5)';
         this.ctx.shadowBlur = 10;
-        this.ctx.fillText('GET READY!', 0, 0);
+        this.ctx.fillText('ANOTHER DAY IN...', 0, -35); // Adjusted Y for larger font
+        
+        // Line 2: IN SIRIGABA BEACH (Fades in middle, fades out with finalFade)
+        this.ctx.globalAlpha = op2 * finalFade;
+        this.ctx.font = 'bold 34px "Press Start 2P"'; // INCREASED FONT SIZE for impact
+        this.ctx.fillStyle = '#ffffff'; 
+        this.ctx.shadowColor = op2 > 0.8 ? 'rgba(255, 255, 255, 0.6)' : 'transparent';
+        this.ctx.shadowBlur = 20;
+        this.ctx.fillText('SIRIGABA BEACH', 0, 35); // Adjusted Y for larger font
+        
         this.ctx.restore();
     }
 
