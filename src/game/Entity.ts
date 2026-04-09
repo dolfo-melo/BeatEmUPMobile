@@ -26,11 +26,13 @@ export const ANIMATION_DATA: Record<EntityState, AnimationConfig> = {
 };
 
 /**
- * Maps an EntityState to a sprite key and optionally overrides the frame count.
+ * Maps an EntityState to a sprite key and optionally overrides the animation properties.
  */
 export interface SpriteStateMapping {
   spriteKey: string;
   frameCount?: number;
+  speed?: number;
+  activeFrames?: number[];
 }
 
 export class Entity {
@@ -90,9 +92,14 @@ export class Entity {
 
   getAttackHitbox(): Rect | null {
     const config = ANIMATION_DATA[this.state];
-    if (!config || !config.activeFrames) return null;
+    const mapping = this.spriteStateMap.get(this.state);
+    if (!config) return null;
+
+    const activeFrames = mapping?.activeFrames ?? config.activeFrames;
+    if (!activeFrames) return null;
+
     // Only return a hitbox if the current animation frame is 'active' for damage
-    if (!config.activeFrames.includes(this.currentFrame)) return null;
+    if (!activeFrames.includes(this.currentFrame)) return null;
 
     // Attack reach: Jab is short-range, Straight is longer
     const baseReach = this.state === EntityState.ATTACKING_JAB ? 40 : 60;
@@ -145,7 +152,7 @@ export class Entity {
   /**
    * SECTION: UPDATE CYCLE
    * Summary: Advances position based on velocity (physics) and increments the 
-   * animation frame based on the 'speed' defined in ANIMATION_DATA.
+   * animation frame based on the 'speed' defined in ANIMATION_DATA or custom mapping.
    * @param timeScale - Global time multiplier for slow-motion effects.
    */
   update(timeScale: number = 1.0) {
@@ -161,15 +168,21 @@ export class Entity {
     this.vy *= friction;
 
     const config = ANIMATION_DATA[this.state];
+    const mapping = this.spriteStateMap.get(this.state);
+    
+    // Support per-entity overrides for animation length and speed (optimized for high frame counts)
+    const totalFrames = mapping?.frameCount ?? config.frames;
+    const animSpeed = mapping?.speed ?? config.speed;
+
     this.animationTick += timeScale;
-    if (this.animationTick >= config.speed) {
+    if (this.animationTick >= animSpeed) {
       this.animationTick = 0;
       this.currentFrame++;
-      if (this.currentFrame >= config.frames) {
+      if (this.currentFrame >= totalFrames) {
         if (config.loop) {
           this.currentFrame = 0;
         } else {
-          this.currentFrame = config.frames - 1;
+          this.currentFrame = totalFrames - 1;
           // Return to IDLE if the non-looping animation (like an attack) finishes
           if (this.state !== EntityState.DEAD) {
             this.setState(EntityState.IDLE);
@@ -200,13 +213,31 @@ export class Entity {
         const isInvincible = this.invincibleTimer > 0;
         const flickerAlpha = isInvincible ? (Math.floor(Date.now() / 50) % 2 === 0 ? 0.3 : 1) : 1;
 
-        // Draw shadow aligned to feet
+        // ── PREMIUM SHADOW RENDERING ──
         const s = this.scale;
-        const shadowW = this.width * s * 0.5;
-        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        const shadowW = this.width * s * 0.7;
+        const shadowH = 8 * s;
+        
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.scale(1, 0.25); // Perspective compression for shadow
+        
+        const shadowGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, shadowW);
+        shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.5)'); // Core (Darkest)
+        shadowGrad.addColorStop(0.4, 'rgba(0, 0, 0, 0.2)'); // Mid-reach
+        shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)'); // Edge (Fades to transparency)
+        
+        ctx.fillStyle = shadowGrad;
         ctx.beginPath();
-        ctx.ellipse(this.x, this.y, shadowW, 5 * s, 0, 0, Math.PI * 2);
+        ctx.arc(0, 0, shadowW, 0, Math.PI * 2);
         ctx.fill();
+        
+        // Subtle ambient occlusion rim at the very center of contact
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.beginPath();
+        ctx.arc(0, 0, shadowW * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
         // Handle HIT shake
         let drawX = this.x;
@@ -255,11 +286,18 @@ export class Entity {
     const h = this.height * this.scale;
     const s = this.scale;
     
-    // Draw Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    // ── PREMIUM SHADOW RENDERING (PROCEDURAL) ──
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.scale(1, 0.25);
+    const shadowGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, w / 1.2);
+    shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.4)');
+    shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shadowGrad;
     ctx.beginPath();
-    ctx.ellipse(this.x, this.y, w / 1.5, 6 * s, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, w / 1.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     const isInvincible = this.invincibleTimer > 0;
     const flickerAlpha = isInvincible ? (Math.floor(Date.now() / 50) % 2 === 0 ? 0.3 : 1) : 1;

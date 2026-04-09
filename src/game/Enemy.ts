@@ -43,7 +43,8 @@ export class Enemy extends Entity {
 
   constructor(x: number, y: number, color: string = '#ef4444', isBoss: boolean = false, hp: number = 30, scale: number = 1) {
     super(x, y, hp);
-    this.speed = (1.5 + Math.random() * 2) * (isBoss ? 0.7 : 1);
+    // INCREASED SPEED: (1.5 + Math.random() * 2) -> (2.5 + Math.random() * 2)
+    this.speed = (2.5 + Math.random() * 2) * (isBoss ? 0.7 : 1);
     this.color = color;
     this.isBoss = isBoss;
     this.scale = scale;
@@ -55,7 +56,7 @@ export class Enemy extends Entity {
       if (hp >= 400) {
         // BossTwo (Phase 5) — Specialized Crusher Crab
         // Using dedicated 10-frame sprite sheets (1280x128)
-        this.spriteScale = 1.5;
+        this.spriteScale = 2;
 
         this.spriteManager.register('bossTwo_idle', {
           path: '/sprite/bossTwo/bossTwoRunning.png',
@@ -107,51 +108,53 @@ export class Enemy extends Entity {
         this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'bossTwo_idle' });
         this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'bossTwo_death' });
       } else {
-        // BossOne (Phase 3) — Separate sprite sheets (640x128, 5 frames at 128x128 each)
-        // Each animation is its own file: Running, Attack, Special
+        // BossOne (Phase 3) — New High-Resolution 20-frame Sprite Sheets
+        // Optimized for 60fps fluidity with custom speed overrides.
         this.spriteScale = 1.5;
 
         this.spriteManager.register('bossOne_running', {
           path: '/sprite/bossOne/bossOneRunning.png',
-          frameCount: 10,
-          columns: 10,
+          frameCount: 20,
+          columns: 20,
           rows: 1,
           startFrame: 0,
           offsetY: 0,
         });
         this.spriteManager.register('bossOne_death', {
           path: '/sprite/bossOne/bossOneDeath.png',
-          frameCount: 10,
-          columns: 10,
+          frameCount: 20,
+          columns: 20,
           rows: 1,
           startFrame: 0,
           offsetY: 0,
         });
         this.spriteManager.register('bossOne_attack', {
           path: '/sprite/bossOne/bossOneAttack.png',
-          frameCount: 10,
-          columns: 10,
+          frameCount: 20,
+          columns: 20,
           rows: 1,
           startFrame: 0,
           offsetY: 0,
         });
         this.spriteManager.register('bossOne_special', {
           path: '/sprite/bossOne/bossOneSpecial.png',
-          frameCount: 10,
-          columns: 10,
+          frameCount: 20,
+          columns: 20,
           rows: 1,
           startFrame: 0,
           offsetY: 0,
         });
 
-        this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'bossOne_running' });
-        this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'bossOne_running' });
-        this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'bossOne_running' });
-        this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'bossOne_attack' });
-        this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'bossOne_attack' });
-        this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'bossOne_special' });
-        this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'bossOne_running' });
-        this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'bossOne_death' });
+        // Mapping states to 20-frame animations with increased speeds for a premium feel
+        this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'bossOne_running', frameCount: 20, speed: 2 });
+        this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'bossOne_running', frameCount: 20, speed: 1.5 });
+        this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'bossOne_running', frameCount: 20, speed: 1.5 });
+        // Scale active frames for Jab/Straight to match 20-frame timing (roughly double the frame indices)
+        this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'bossOne_attack', frameCount: 20, speed: 1.2, activeFrames: [6, 7, 8, 9, 10] });
+        this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'bossOne_attack', frameCount: 20, speed: 1.2, activeFrames: [8, 9, 10, 11, 12, 13] });
+        this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'bossOne_special', frameCount: 20, speed: 2 });
+        this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'bossOne_running', frameCount: 20, speed: 2 });
+        this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'bossOne_death', frameCount: 20, speed: 4 });
       }
     } else if (this.color === '#a855f7') {
       // Enemy Two (Purple) — Initialize sprite system
@@ -189,7 +192,7 @@ export class Enemy extends Entity {
       this.spriteScale = 1.2;
 
       this.spriteManager.register('enemieOne_running', {
-        path: '/sprite/enemieOne/EnemieOneRunning.png',
+        path: '/sprite/enemieOne/enemieOneRunning.png',
         frameCount: 10,
         columns: 10,
         rows: 1,
@@ -197,7 +200,7 @@ export class Enemy extends Entity {
         offsetY: 0,
       });
       this.spriteManager.register('enemieOne_death', {
-        path: '/sprite/enemieOne/EnemieOneDeath.png',
+        path: '/sprite/enemieOne/enemieOneDeath.png',
         frameCount: 10,
         columns: 10,
         rows: 1,
@@ -373,6 +376,18 @@ export class Enemy extends Entity {
     });
 
     super.update(timeScale);
+
+    // Progressive World Boundary Clamping
+    // We allow them to exist slightly off-screen for spawning, but keep them 
+    // strictly bounded once they enter the play area.
+    if (this.x > 0 && this.x < 800) {
+      this.x = Math.max(20, Math.min(780, this.x));
+    } else {
+      // Soft limits to prevent them from wandering too far even when off-screen
+      if (this.x < -150) this.x = -150;
+      if (this.x > 950) this.x = 950;
+    }
+    this.y = Math.max(250, Math.min(580, this.y));
   }
 
   /**

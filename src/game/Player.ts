@@ -143,6 +143,12 @@ export class Player extends Entity {
       this.specialChargeTimer = this.SPECIAL_CHARGE_MAX;
       this.setState(EntityState.WINDING_UP);
       this.specialCooldownTimer = this.SPECIAL_COOLDOWN_MAX;
+      
+      // BUFF: Heal 8% of max HP
+      this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.08);
+      // BUFF: Intangibility/Invincibility for the entire duration of the special
+      this.invincibleTimer = this.SPECIAL_CHARGE_MAX + this.SPECIAL_ACTIVE_MAX;
+
       onSpecial();
       return;
     }

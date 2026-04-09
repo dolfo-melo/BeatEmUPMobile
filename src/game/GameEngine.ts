@@ -172,8 +172,8 @@ export class GameEngine {
     if (this.deathFadeActive) {
       this.deathFadeTimer++;
       // Let the player entity keep animating during the fade
-      this.player.update(this.timeScale);
-      this.enemies.forEach(e => e.update(this.timeScale));
+      this.player.update(this.timeScale * this.deltaTime);
+      this.enemies.forEach(e => e.update(this.timeScale * this.deltaTime));
       // Report stats every frame so defeat music triggers immediately (hp=0)
       if (this.deathFadeTimer >= this.DEATH_FADE_DURATION) {
         this.isGameOver = true;
@@ -185,8 +185,8 @@ export class GameEngine {
     // Victory fade-in: similar to death but golden
     if (this.victoryFadeActive) {
       this.victoryFadeTimer++;
-      this.player.update(this.timeScale);
-      this.enemies.forEach(e => e.update(this.timeScale));
+      this.player.update(this.timeScale * this.deltaTime);
+      this.enemies.forEach(e => e.update(this.timeScale * this.deltaTime));
       if (this.victoryFadeTimer >= this.VICTORY_FADE_DURATION) {
         this.isVictory = true;
       }
@@ -235,7 +235,7 @@ export class GameEngine {
     // Ground Boundaries (800x600 coordinate space)
     this.player.x = Math.max(20, Math.min(this.isTransitioning ? 850 : 780, this.player.x));
     this.player.y = Math.max(250, Math.min(580, this.player.y));
-    this.player.update(this.timeScale);
+    this.player.update(this.timeScale * this.deltaTime);
 
     // Player Combat Collision (Normal Attacks)
     const pAttack = this.player.getAttackHitbox();
@@ -272,8 +272,8 @@ export class GameEngine {
 
     // Enemy AI & Combat Update
     this.enemies.forEach((enemy, idx) => {
-      enemy.updateAI(this.timeScale); 
-      enemy.update(this.timeScale);
+      enemy.updateAI(this.timeScale * this.deltaTime); 
+      enemy.update(this.timeScale * this.deltaTime);
 
       const eAttack = enemy.getAttackHitbox();
       if (eAttack && this.checkCollision(eAttack, this.player.getHitbox())) {
