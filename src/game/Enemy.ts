@@ -146,12 +146,12 @@ export class Enemy extends Entity {
         });
 
         // Mapping states to 20-frame animations with increased speeds for a premium feel
-        this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'bossOne_running', frameCount: 20, speed: 2 });
+        this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'bossOne_running', frameCount: 20, speed: 4 });
         this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'bossOne_running', frameCount: 20, speed: 1.5 });
         this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'bossOne_running', frameCount: 20, speed: 1.5 });
         // Scale active frames for Jab/Straight to match 20-frame timing (roughly double the frame indices)
-        this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'bossOne_attack', frameCount: 20, speed: 1.2, activeFrames: [6, 7, 8, 9, 10] });
-        this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'bossOne_attack', frameCount: 20, speed: 1.2, activeFrames: [8, 9, 10, 11, 12, 13] });
+        this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'bossOne_attack', frameCount: 20, speed: 1.5, activeFrames: [6, 7, 8, 9, 10] });
+        this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'bossOne_attack', frameCount: 20, speed: 1.5, activeFrames: [8, 9, 10, 11, 12, 13] });
         this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'bossOne_special', frameCount: 20, speed: 2 });
         this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'bossOne_running', frameCount: 20, speed: 2 });
         this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'bossOne_death', frameCount: 20, speed: 4 });
@@ -208,14 +208,14 @@ export class Enemy extends Entity {
         offsetY: 0,
       });
 
-      this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'enemieOne_running' });
-      this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'enemieOne_running' });
-      this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'enemieOne_running' });
-      this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'enemieOne_running' });
-      this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'enemieOne_running' });
-      this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'enemieOne_running' });
-      this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'enemieOne_running' });
-      this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'enemieOne_death' });
+      this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'enemieOne_running', frameCount: 10, speed: 2 });
+      this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'enemieOne_running', frameCount: 10, speed: 1.5 });
+      this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'enemieOne_running', frameCount: 10, speed: 1.2 });
+      this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'enemieOne_running', frameCount: 10, speed: 1.2 });
+      this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'enemieOne_running', frameCount: 10, speed: 1.5 });
+      this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'enemieOne_running', frameCount: 10, speed: 1.5 });
+      this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'enemieOne_running', frameCount: 10, speed: 2 });
+      this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'enemieOne_death', frameCount: 10, speed: 4 });
     }
   }
 

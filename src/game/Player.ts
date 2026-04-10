@@ -35,56 +35,56 @@ export class Player extends Entity {
     // Register sprite sheets — all new sprites are 10 frames, 1280x128 (10 cols × 1 row, 128×128 each)
     this.spriteManager.register('running', {
       path: '/sprite/player/playerOneRunning.png',
-      frameCount: 10,
-      columns: 10,
+      frameCount: 20,
+      columns: 20,
       rows: 1,
       offsetY: 3,
     });
     this.spriteManager.register('jab', {
       path: '/sprite/player/playerOneJab.png',
-      frameCount: 10,
-      columns: 10,
+      frameCount: 20,
+      columns: 20,
       rows: 1,
       offsetY: 3,
     });
     this.spriteManager.register('straight', {
       path: '/sprite/player/playerOneStraight.png',
-      frameCount: 10,
-      columns: 10,
+      frameCount: 20,
+      columns: 20,
       rows: 1,
       offsetY: 3,
     });
     this.spriteManager.register('special', {
       path: '/sprite/player/playerOneSpecial.png',
-      frameCount: 10,
-      columns: 10,
+      frameCount: 20,
+      columns: 20,
       rows: 1,
       offsetY: 3,
     });
     this.spriteManager.register('idle', {
       path: '/sprite/player/playerOneIdle.png',
-      frameCount: 10,
-      columns: 10,
+      frameCount: 20,
+      columns: 20,
       rows: 1,
       offsetY: 3,
     });
     this.spriteManager.register('death', {
       path: '/sprite/player/playerOneDeath.png',
-      frameCount: 10,
-      columns: 10,
+      frameCount: 20,
+      columns: 20,
       rows: 1,
       offsetY: 3,
     });
 
-    // Map EntityStates to sprite keys
-    this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'idle' });
-    this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'running' });
-    this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'jab' });
-    this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'straight' });
-    this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'running' });
-    this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'idle' });
-    this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'death' });
-    this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'special' });
+    // Map EntityStates to sprite keys with 20-frame overrides for fluidity
+    this.spriteStateMap.set(EntityState.IDLE, { spriteKey: 'idle', frameCount: 20, speed: 2 });
+    this.spriteStateMap.set(EntityState.WALKING, { spriteKey: 'running', frameCount: 20, speed: 1.5 });
+    this.spriteStateMap.set(EntityState.ATTACKING_JAB, { spriteKey: 'jab', frameCount: 20, speed: 1.2, activeFrames: [6, 7, 8, 9, 10] });
+    this.spriteStateMap.set(EntityState.ATTACKING_STRAIGHT, { spriteKey: 'straight', frameCount: 20, speed: 1.2, activeFrames: [8, 9, 10, 11, 12, 13] });
+    this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'running', frameCount: 20, speed: 1.5 });
+    this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'idle', frameCount: 20, speed: 2 });
+    this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'death', frameCount: 20, speed: 4 });
+    this.spriteStateMap.set(EntityState.WINDING_UP, { spriteKey: 'special', frameCount: 20, speed: 2 });
   }
 
   /**
