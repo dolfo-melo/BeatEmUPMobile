@@ -186,7 +186,7 @@ export class Enemy extends Entity {
       this.spriteStateMap.set(EntityState.DODGING, { spriteKey: 'enemieTwo_running' });
       this.spriteStateMap.set(EntityState.HIT, { spriteKey: 'enemieTwo_running' });
       this.spriteStateMap.set(EntityState.DEAD, { spriteKey: 'enemieTwo_death' });
-    } else if (this.color === '#ef4444') {
+    } else {
       // Enemy One (Red) — 20-frame sprite sheets
       this.spriteManager = new SpriteManager();
       this.spriteScale = 1.2;
