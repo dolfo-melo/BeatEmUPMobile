@@ -5,6 +5,7 @@ import type { GameStats } from './types';
 import { audioManager, ThemeType } from './game/AudioManager';
 import MobileControls from './MobileControls';
 import StoryChapter from './story/StoryChapter';
+import DuelMode from './duel/DuelMode';
 import './index.css';
 
 const initialStats: GameStats = {
@@ -32,6 +33,7 @@ export default function App(){
   const engine=useRef<GameEngine|null>(null);
   const [playing,setPlaying]=useState(false);
   const [story,setStory]=useState(false);
+  const [duel,setDuel]=useState(false);
   const [run,setRun]=useState(0);
   const [stats,setStats]=useState(initialStats);
   const [volume,setVolume]=useState(.4);
@@ -56,15 +58,18 @@ export default function App(){
   },[playing,run]);
   useEffect(()=>{
     if(story){audioManager.pauseMusic();return;}
+    if(duel)return;
     audioManager.playTheme(theme,true);
     const visibility=()=>{if(document.hidden)audioManager.pauseMusic();else audioManager.playTheme(theme,true);};
     document.addEventListener('visibilitychange',visibility);
     return()=>document.removeEventListener('visibilitychange',visibility);
-  },[theme,story]);
+  },[theme,story,duel]);
   useEffect(()=>{audioManager.setVolume(volume);audioManager.setMusicMute(muted);},[volume,muted]);
   const toggleMusic=()=>{audioManager.setMusicMute(!muted);setMuted(!muted);audioManager.unlock(theme);};
   const start=()=>{audioManager.unlock(ThemeType.PHASE_1);requestLandscape();setStats(initialStats);setPlaying(true);setRun(x=>x+1);};
   const startStory=()=>{audioManager.pauseMusic();requestLandscape();setStory(true);};
+  const startDuel=()=>{audioManager.unlock(ThemeType.PHASE_1);requestLandscape();setDuel(true);};
+  const leaveDuel=()=>{setDuel(false);audioManager.unlock(ThemeType.MENU);};
   const leaveStory=()=>{setStory(false);audioManager.unlock(ThemeType.MENU);};
   const resume=()=>{if(!portrait){audioManager.unlock(themeFor(true,{...stats,isPaused:false}));engine.current?.togglePause();}};
   const menu=()=>{audioManager.unlock(ThemeType.MENU);setPlaying(false);};
@@ -72,12 +77,14 @@ export default function App(){
   const hp=Math.max(0,Math.min(100,stats.hp/stats.maxHp*100));
   const special=Math.max(0,Math.min(100,(1-stats.specialCooldown)*100));
   const config=<div className="audio-settings"><button onClick={toggleMusic} aria-pressed={!muted}>{muted?'♪ Music OFF':'♪ Music ON'}</button><label>Volume <input type="range" min="0" max="1" step=".01" value={volume} onChange={e=>{audioManager.unlock(theme);setVolume(+e.target.value);}}/></label></div>;
+  if(duel)return <DuelMode onMenu={leaveDuel} portrait={portrait} requestLandscape={requestLandscape}/>;
   if(story)return <StoryChapter onMenu={leaveStory} portrait={portrait} muted={muted} volume={volume} requestLandscape={requestLandscape}/>;
   if(!playing)return <main className="menu-screen" onPointerDown={()=>audioManager.unlock(theme)} onPointerUpCapture={()=>audioManager.unlock(theme)}>
     <section className="menu-panel">
-      <header><h1>SUNSET<br/>BRAWLER</h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">MOBILE · v0.4 ALPHA</p></header>
+      <header><h1>SUNSET<br/>BRAWLER</h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">MOBILE · v0.5 ALPHA</p></header>
       <nav><button className="primary" onClick={start}><strong>DEMO ARCADE</strong><small>Sirigaba Beach · 5 fases (original)</small></button>
         <button className="primary" onClick={startStory}><strong>MODO HISTÓRIA</strong><small>Capítulo 1 · Confusão na orla</small></button>
+        <button className="primary" onClick={startDuel}><strong>MODO LUTA</strong><small>Duelo 1×1 · Protagonista vs Bêbado</small></button>
         <p className="manual">Joystick · Jab · Golpe forte · Esquiva · Especial</p>
         <p className="keyboard-hint">WASD · J / K · L · E · Esc</p>
         {config}</nav>

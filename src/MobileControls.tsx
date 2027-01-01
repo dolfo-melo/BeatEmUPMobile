@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { joystickKeys, combinedKeys } from './game/touchInput';
 
-export default function MobileControls({onInput, enabled, specialUnlocked, specialCooldown}: {onInput: (keys: Set<string>) => void, enabled: boolean, specialUnlocked: boolean, specialCooldown: number}) {
+export default function MobileControls({onInput, enabled, specialUnlocked, specialCooldown, guard=false}: {guard?:boolean;onInput: (keys: Set<string>) => void, enabled: boolean, specialUnlocked: boolean, specialCooldown: number}) {
   const pointers = useRef(new Map<number, string[]>());
   const stick = useRef<number | null>(null);
   const [offset, setOffset] = useState({x:0,y:0});
@@ -45,6 +45,6 @@ export default function MobileControls({onInput, enabled, specialUnlocked, speci
     <div className="joystick" role="group" aria-label="Joystick de movimento" onPointerDown={e=>{if(stick.current!==null)return;e.preventDefault();stick.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);move(e);}} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
       <span className="stick" style={{transform:`translate(${offset.x}px,${offset.y}px)`}}/>
     </div>
-    <div className="actions">{[['KeyJ','JAB'],['KeyK','FORTE'],['KeyL','ESQ.'],['KeyE','ESP.']].map(([key,label])=><button key={key} data-action={key} aria-label={({'KeyJ':'Jab','KeyK':'Golpe forte','KeyL':'Esquiva','KeyE':'Especial'} as Record<string,string>)[key]} disabled={key==='KeyE'&&(!specialUnlocked||specialCooldown>0)} title={key==='KeyE'&&!specialUnlocked?'Especial desbloqueado na fase 3':label} className={active.has(key)?'pressed':''} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);pointers.current.set(e.pointerId,[key]);publish();}} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>)}</div>
+    <div className="actions">{[['KeyJ','JAB'],['KeyK','FORTE'],['KeyL','ESQ.'],['KeyE',guard?'DEF.':'ESP.']].map(([key,label])=><button key={key} data-action={key} aria-label={({'KeyJ':'Jab','KeyK':'Golpe forte','KeyL':'Esquiva','KeyE':guard?'Defesa':'Especial'} as Record<string,string>)[key]} disabled={key==='KeyE'&&!guard&&(!specialUnlocked||specialCooldown>0)} title={key==='KeyE'&&!guard&&!specialUnlocked?'Especial desbloqueado na fase 3':label} className={active.has(key)?'pressed':''} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);pointers.current.set(e.pointerId,[key]);publish();}} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>)}</div>
   </div>;
 }

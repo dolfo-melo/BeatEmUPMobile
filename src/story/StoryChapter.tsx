@@ -1,6 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {StoryEngine,STORY_BACKGROUND,STORY_FALLBACK,REINFORCEMENT_TOTAL} from './StoryEngine';
 import StoryCinematic from './StoryCinematic';
+import {preloadStoryArt} from './StoryFighterArt';
+import {STORY_SOUNDS} from './FightFeedback';
 import type {StoryStats} from './StoryEngine';
 import {STEPS} from './tutorial';
 import {STAGE_WIDTH,STAGE_HEIGHT} from '../game/viewport';
@@ -14,6 +16,7 @@ const WAVE_INITIAL:StoryStats={step:'reinforcements',hp:100,enemyHp:81,enemyMax:
 type Scene='intro'|'tutorial'|'call'|'reinforcements'|'chapter'|'end';
 interface Props{onMenu:()=>void;portrait:boolean;muted:boolean;volume:number;requestLandscape:()=>void}
 export default function StoryChapter({onMenu,portrait,muted,volume,requestLandscape}:Props){
+  useEffect(()=>{preloadStoryArt();audioManager.preloadSfx(STORY_SOUNDS);},[]);
   const [scene,setScene]=useState<Scene>('intro');
   const [stats,setStats]=useState(INITIAL);
   const [run,setRun]=useState(0);
@@ -84,8 +87,8 @@ export default function StoryChapter({onMenu,portrait,muted,volume,requestLandsc
       <div className="arena"><canvas ref={canvas} width={STAGE_WIDTH} height={STAGE_HEIGHT} tabIndex={0} aria-label="Tutorial de combate na praça de Aramar"/></div>
       <div className="story-hud">
         <div className="health hud-panel"><div className="hud-label"><span>PROTAGONISTA</span><b>{Math.ceil(stats.hp)}%</b></div><div className="bar"><div className={stats.hp<35?'low':''} style={{width:`${stats.hp}%`}}/></div></div>
-        <div className="story-location hud-panel"><b>{isWave?'REFORÇOS':'PRÓLOGO'}</b><span>{isWave?'ONDA '+(stats.wave??1)+'/2':'PRAÇA DA ORLA'}</span></div>
-        <div className="story-hud-right"><div className="health hud-panel"><div className="hud-label"><span>{isWave?'DERROTADOS':'CAPANGA'}</span><b>{isWave?`${stats.defeated??0}/${REINFORCEMENT_TOTAL}`:Math.max(0,stats.enemyHp)}</b></div><div className="bar"><div className={isWave?'':'low'} style={{width:`${isWave?(stats.defeated??0)/REINFORCEMENT_TOTAL*100:Math.max(0,stats.enemyHp/stats.enemyMax*100)}%`}}/></div></div><button aria-label="Pausar" onClick={()=>engine.current?.togglePause()}>Ⅱ</button></div>
+        <div className="story-location hud-panel"><b>{isWave?'REFORÇOS':'DUELO NA ORLA'}</b><span>{isWave?'ONDA '+(stats.wave??1)+'/2':'PRAÇA DA ORLA'}</span></div>
+        <div className="story-hud-right"><div className="health hud-panel"><div className="hud-label"><span>{isWave?'DERROTADOS':'BÊBADO'}</span><b>{isWave?`${stats.defeated??0}/${REINFORCEMENT_TOTAL}`:Math.max(0,stats.enemyHp)}</b></div><div className="bar"><div className={isWave?'':'low'} style={{width:`${isWave?(stats.defeated??0)/REINFORCEMENT_TOTAL*100:Math.max(0,stats.enemyHp/stats.enemyMax*100)}%`}}/></div></div><button aria-label="Pausar" onClick={()=>engine.current?.togglePause()}>Ⅱ</button></div>
       </div>
       {isWave&&!overlay&&<section className="tutorial-card" aria-live="polite"><div className="tutorial-progress">{Array.from({length:REINFORCEMENT_TOTAL},(_,i)=><i key={i} className={i<(stats.defeated??0)?'active':''}/>)}</div><b>ÚLTIMO DESAFIO · {stats.defeated??0}/{REINFORCEMENT_TOTAL}</b><span>Combine golpes e esquiva. Não fique cercado!</span><small className="tutorial-keyboard">WASD · J · K · L</small></section>}
       {guide&&!overlay&&<section className="tutorial-card" aria-live="polite"><div className="tutorial-progress">{STEPS.map((s,i)=><i key={s.id} className={i<=STEPS.indexOf(guide)?'active':''}/>)}</div><b>{guide.title}</b><span>{guide.hint}</span><small className="tutorial-keyboard">{guide.keyboard}</small></section>}
