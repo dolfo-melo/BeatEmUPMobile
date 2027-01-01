@@ -8,6 +8,7 @@ export const CINEMATICS={
   chapter:[
     {duration:3500,speaker:'PROTAGONISTA',line:'Esses caras estavam atrás de confusão. Mas quem é esse Maromba?'},
     {duration:4000,speaker:'PROTAGONISTA',line:'Melhor seguir pela orla e descobrir o que tá acontecendo.'},
+    {duration:3600,speaker:'MAROMBA',line:'Então foi você que derrubou a minha turma? A gente vai se encontrar de novo.'},
     {duration:4000,speaker:'CAPÍTULO 1',line:'Confusão na Orla · Próximo objetivo: investigar os quiosques.'}
   ]
 } as const;

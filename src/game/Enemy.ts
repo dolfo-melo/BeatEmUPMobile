@@ -460,7 +460,7 @@ export class Enemy extends Entity {
 
       // Use a different sprite sheet for the second special (Void Orbs)
       const originalMap = this.spriteStateMap.get(this.state);
-      if (this.isCastingProjectiles && this.spriteManager && this.spriteManager.isReady('bossTwo_death')) {
+      if (!this.renderOverride && this.isCastingProjectiles && this.spriteManager && this.spriteManager.isReady('bossTwo_death')) {
         // Shadow
         const s = this.scale;
         const shadowW = this.width * s * 0.5;

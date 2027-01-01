@@ -4,6 +4,10 @@ import { Player } from './Player';
 import { Enemy } from './Enemy';
 import { EntityState, GameStats, PHASE_TARGETS, Rect } from '../types';
 import { audioManager } from './AudioManager';
+import { FightFeedback, STORY_SOUNDS } from '../story/FightFeedback';
+import { drawStoryFighter, preloadStoryArt } from '../story/StoryFighterArt';
+import type { FighterId } from '../duel/roster';
+import type { Entity } from './Entity';
 
 /**
  * SECTION: GAME ENGINE
@@ -14,6 +18,14 @@ export class GameEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private player: Player;
+  private feedback=new FightFeedback();
+  private attachArt(entity:Entity,kind:FighterId){
+    if(this.remix)entity.renderOverride=ctx=>drawStoryFighter(ctx,entity,kind,true,true,false);
+  }
+  private hit(attacker:Entity,target:Entity,damage:number,hero:boolean){
+    if(this.remix)this.feedback.hit(attacker,target,damage,hero);
+    else audioManager.playHit();
+  }
   private enemies: Enemy[] = [];
   private keys: Set<string> = new Set();
   private touchKeys = new Set<string>();
@@ -76,7 +88,7 @@ export class GameEngine {
   // Phase background images
   private backgroundImages: Map<number, HTMLImageElement> = new Map();
 
-  constructor(canvas: HTMLCanvasElement, onStatsUpdate: (stats: GameStats) => void) {
+  constructor(canvas: HTMLCanvasElement, onStatsUpdate: (stats: GameStats) => void, private remix=false) {
     this.canvas = canvas;
     const context = canvas.getContext('2d');
     if (!context) throw new Error("Could not get canvas context");
@@ -85,6 +97,7 @@ export class GameEngine {
 
     // Initialize player at a starting ground position
     this.player = new Player(100, 450);
+    if(this.remix){preloadStoryArt();audioManager.preloadSfx(STORY_SOUNDS);this.attachArt(this.player,'hero');}
     this.spawnEnemies();
 
     // Preload phase background images
@@ -149,6 +162,7 @@ export class GameEngine {
     // Clear old enemies for the grand entrance
     this.enemies = this.enemies.filter(e => e.state === EntityState.DEAD);
     const boss = new Enemy(this.canvas.width + 120, 450, '#fde68a', true, hp, scale);
+    this.attachArt(boss,hp>=400?'crab':'boss1');
     boss.setTarget(this.player);
     this.enemies.push(boss);
     this.currentBoss = boss;
@@ -167,6 +181,7 @@ export class GameEngine {
   private update() {
     if (this.isGameOver || this.isVictory || this.isPaused) return;
 
+    if(this.remix)this.feedback.tick();
     if (this.gameStartTimer > 0) {
       this.gameStartTimer--;
       this.updateStats();
@@ -257,6 +272,7 @@ export class GameEngine {
     this.player.y = Math.max(FLOOR_TOP, Math.min(FLOOR_BOTTOM, this.player.y));
     this.player.update(this.timeScale * this.deltaTime);
 
+    if(this.remix)this.feedback.observe(this.player,true);
     // Player Combat Collision (Normal Attacks)
     const pAttack = this.player.getAttackHitbox();
     if (pAttack) {
@@ -265,7 +281,7 @@ export class GameEngine {
           if (!enemy.tryDodge()) {
             const dmg = this.player.state === EntityState.ATTACKING_JAB ? 9 : 18;
             if (enemy.takeDamage(dmg, this.player.facing)) {
-              audioManager.playHit();
+              this.hit(this.player,enemy,dmg,true);
               this.slowMoTimer = 6; // Brief cinematic slowdown on hit
               this.streak++;
             }
@@ -282,7 +298,7 @@ export class GameEngine {
           if (dist < this.player.specialAttackRadius) {
             // INCREASED DAMAGE: 12 -> 15 (approx 20% buff)
             if (enemy.takeDamage(15, enemy.x > this.player.x ? 1 : -1)) {
-              audioManager.playHit();
+              this.hit(this.player,enemy,15,true);
               this.slowMoTimer = 10; // Heavier slow-mo for special attacks
             }
           }
@@ -295,10 +311,11 @@ export class GameEngine {
       enemy.updateAI(this.timeScale * this.deltaTime); 
       enemy.update(this.timeScale * this.deltaTime);
 
+      if(this.remix)this.feedback.observe(enemy,false);
       const eAttack = enemy.getAttackHitbox();
       if (eAttack && this.checkCollision(eAttack, this.player.getHitbox())) {
         if (this.player.takeDamage(enemy.attackDamage, enemy.facing)) {
-          audioManager.playHit();
+          this.hit(enemy,this.player,enemy.attackDamage,false);
           this.slowMoTimer = 8; // Slow-mo when player gets hit too!
           this.streak = 0;
         }
@@ -308,8 +325,8 @@ export class GameEngine {
       if (enemy.isBoss && enemy.blastActive) {
         const dist = Math.sqrt(Math.pow(this.player.x - enemy.x, 2) + Math.pow(this.player.y - enemy.y, 2));
         if (dist < enemy.blastRadius && this.player.state !== EntityState.DODGING) {
-            this.player.takeDamage(10, this.player.x > enemy.x ? 1 : -1);
-            audioManager.playHit();
+            const hit=this.player.takeDamage(10, this.player.x > enemy.x ? 1 : -1);
+            if(hit||!this.remix)this.hit(enemy,this.player,10,false);
         }
       }
 
@@ -317,9 +334,9 @@ export class GameEngine {
       enemy.projectiles.forEach((p, pIdx) => {
           const pDist = Math.sqrt(Math.pow(this.player.x - p.x, 2) + Math.pow((this.player.y - 30) - p.y, 2));
           if (pDist < 25 && this.player.state !== EntityState.DODGING) {
-              this.player.takeDamage(15, p.vx > 0 ? 1 : -1);
+              const hit=this.player.takeDamage(15, p.vx > 0 ? 1 : -1);
               enemy.projectiles.splice(pIdx, 1);
-              audioManager.playHit();
+              if(hit||!this.remix)this.hit(enemy,this.player,15,false);
           }
       });
 
@@ -366,6 +383,7 @@ export class GameEngine {
       };
 
       const enemy = new Enemy(side, FLOOR_TOP + Math.random() * (FLOOR_BOTTOM - FLOOR_TOP), config.color, false, config.hp, config.scale);
+      this.attachArt(enemy,isEnemieTwo?'rival':'drunk');
       enemy.attackDamage = config.damage;
       enemy.setTarget(this.player);
       this.enemies.push(enemy);
@@ -403,7 +421,9 @@ export class GameEngine {
 
     // Draw all entities sorted by Y coordinate for depth (Z-ordering)
     const ents = [this.player, ...this.enemies].sort((a,b) => a.y - b.y);
+    if(this.remix){this.ctx.save();this.feedback.camera(this.ctx);}
     ents.forEach(e => e.draw(this.ctx));
+    if(this.remix){this.feedback.drawWorld(this.ctx);this.ctx.restore();this.feedback.drawScreen(this.ctx);}
     
     // Navigation hint when screen is cleared — flashing GO!
     if (this.isTransitioning && this.enemies.filter(e => e.state !== EntityState.DEAD).length === 0) {

@@ -27,6 +27,7 @@ export default function StoryCinematic({kind,portrait,onDone,onMenu}:Props){
     const bg=new Image();bg.onerror=()=>{bg.onerror=null;bg.src=STORY_FALLBACK;};bg.src=STORY_BACKGROUND;
     const player=new Player(390,480);
     const caller=new Enemy(640,480,'#ef4444',false,30);caller.facing=-1;
+    const maromba=new Enemy(875,430,'#fde68a',true,200,1.15);maromba.facing=-1;
     const group=Array.from({length:6},(_,i)=>new Enemy(0,0,'#ef4444',false,27));
     let frame=0,last=0,lastBeat=-1,lastAnim=0;
     const draw=(time:number)=>{
@@ -58,19 +59,20 @@ export default function StoryCinematic({kind,portrait,onDone,onMenu}:Props){
       }else{
         // Quiet aftermath: walking towards the kiosks, then chapter title reveal.
         const walk=smooth((t-2700)/6500);
-        player.x=430+walk*430;player.y=480;player.facing=1;
+        player.x=430+walk*210;player.y=480;player.facing=1;
         player.setState(t>2700&&t<9200?EntityState.WALKING:EntityState.IDLE);
         zoom=1+0.12*smooth(t/9000);focus=540+walk*230;
+        if(b>=2){actors.push(maromba);maromba.setState(EntityState.IDLE);focus=750;player.setState(EntityState.IDLE);}
       }
       if(t-lastAnim>15){actors.forEach(e=>e.update());lastAnim=t;}
       ctx.save();ctx.fillStyle='#0f172a';ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);
       const center=Math.max(STAGE_WIDTH/(2*zoom),Math.min(STAGE_WIDTH-STAGE_WIDTH/(2*zoom),focus));
       ctx.translate(STAGE_WIDTH/2,STAGE_HEIGHT/2);ctx.scale(zoom,zoom);ctx.translate(-center,-STAGE_HEIGHT/2);
       if(bg.complete&&bg.naturalWidth){const c=coverCrop(bg.naturalWidth,bg.naturalHeight);ctx.drawImage(bg,c.x,c.y,c.w,c.h,0,0,STAGE_WIDTH,STAGE_HEIGHT);}
-      actors.sort((a,b)=>a.y-b.y).forEach(e=>{if(e===player)drawStoryFighter(ctx,e,'hero');else if(e===caller)drawStoryFighter(ctx,e,'drunk');else e.draw(ctx);});ctx.restore();
+      actors.sort((a,b)=>a.y-b.y).forEach(e=>{if(e===player)drawStoryFighter(ctx,e,'hero');else if(e===caller)drawStoryFighter(ctx,e,'drunk');else if(e===maromba)drawStoryFighter(ctx,e,'boss1');else drawStoryFighter(ctx,e,group.indexOf(e as Enemy)%2===0?'drunk':'rival',true);});ctx.restore();
       // Speech marker above the caller rather than an extra sprite animation.
       if(kind==='call'&&b===1){ctx.save();ctx.font='bold 32px system-ui';ctx.fillStyle='#facc15';ctx.strokeStyle='#0f172a';ctx.lineWidth=5;const x=(caller.x-center)*zoom+STAGE_WIDTH/2;const y=(caller.y-170-STAGE_HEIGHT/2)*zoom+STAGE_HEIGHT/2;ctx.strokeText('!',x,y);ctx.fillText('!',x,y);ctx.restore();}
-      if(kind==='chapter'&&b===2){ctx.fillStyle='rgba(2,6,23,.35)';ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);}
+      if(kind==='chapter'&&b===3){ctx.fillStyle='rgba(2,6,23,.35)';ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);}
       frame=requestAnimationFrame(draw);
     };
     const visibility=()=>{if(document.hidden){audioManager.pauseMusic();setPaused(true);}};

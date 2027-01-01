@@ -6,6 +6,9 @@ import { audioManager, ThemeType } from './game/AudioManager';
 import MobileControls from './MobileControls';
 import StoryChapter from './story/StoryChapter';
 import DuelMode from './duel/DuelMode';
+import DuelSetup from './duel/DuelSetup';
+import {DEFAULT_DUEL} from './duel/roster';
+import type {DuelConfig} from './duel/roster';
 import './index.css';
 
 const initialStats: GameStats = {
@@ -34,6 +37,9 @@ export default function App(){
   const [playing,setPlaying]=useState(false);
   const [story,setStory]=useState(false);
   const [duel,setDuel]=useState(false);
+  const [section,setSection]=useState<'beat'|'duel'>('beat');
+  const [remix,setRemix]=useState(false);
+  const [duelConfig,setDuelConfig]=useState<DuelConfig>(DEFAULT_DUEL);
   const [run,setRun]=useState(0);
   const [stats,setStats]=useState(initialStats);
   const [volume,setVolume]=useState(.4);
@@ -50,12 +56,12 @@ export default function App(){
   useEffect(()=>{
     if(!playing||!canvas.current)return;
     setStats(initialStats);
-    const instance=new GameEngine(canvas.current,setStats);
+    const instance=new GameEngine(canvas.current,setStats,remix);
     engine.current=instance;
     if(portrait)instance.pause();
     canvas.current.focus({preventScroll:true});
     return()=>{instance.cleanup();if(engine.current===instance)engine.current=null;};
-  },[playing,run]);
+  },[playing,run,remix]);
   useEffect(()=>{
     if(story){audioManager.pauseMusic();return;}
     if(duel)return;
@@ -66,7 +72,7 @@ export default function App(){
   },[theme,story,duel]);
   useEffect(()=>{audioManager.setVolume(volume);audioManager.setMusicMute(muted);},[volume,muted]);
   const toggleMusic=()=>{audioManager.setMusicMute(!muted);setMuted(!muted);audioManager.unlock(theme);};
-  const start=()=>{audioManager.unlock(ThemeType.PHASE_1);requestLandscape();setStats(initialStats);setPlaying(true);setRun(x=>x+1);};
+  const start=(enhanced=false)=>{setRemix(enhanced);setStory(false);audioManager.unlock(ThemeType.PHASE_1);requestLandscape();setStats(initialStats);setPlaying(true);setRun(x=>x+1);};
   const startStory=()=>{audioManager.pauseMusic();requestLandscape();setStory(true);};
   const startDuel=()=>{audioManager.unlock(ThemeType.PHASE_1);requestLandscape();setDuel(true);};
   const leaveDuel=()=>{setDuel(false);audioManager.unlock(ThemeType.MENU);};
@@ -77,17 +83,21 @@ export default function App(){
   const hp=Math.max(0,Math.min(100,stats.hp/stats.maxHp*100));
   const special=Math.max(0,Math.min(100,(1-stats.specialCooldown)*100));
   const config=<div className="audio-settings"><button onClick={toggleMusic} aria-pressed={!muted}>{muted?'♪ Music OFF':'♪ Music ON'}</button><label>Volume <input type="range" min="0" max="1" step=".01" value={volume} onChange={e=>{audioManager.unlock(theme);setVolume(+e.target.value);}}/></label></div>;
-  if(duel)return <DuelMode onMenu={leaveDuel} portrait={portrait} requestLandscape={requestLandscape}/>;
-  if(story)return <StoryChapter onMenu={leaveStory} portrait={portrait} muted={muted} volume={volume} requestLandscape={requestLandscape}/>;
+  if(duel)return <DuelMode onMenu={leaveDuel} portrait={portrait} requestLandscape={requestLandscape} config={duelConfig}/>;
+  if(story)return <StoryChapter onMenu={leaveStory} onNewDemo={()=>start(true)} portrait={portrait} muted={muted} volume={volume} requestLandscape={requestLandscape}/>;
   if(!playing)return <main className="menu-screen" onPointerDown={()=>audioManager.unlock(theme)} onPointerUpCapture={()=>audioManager.unlock(theme)}>
-    <section className="menu-panel">
-      <header><h1>SUNSET<br/>BRAWLER</h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">MOBILE · v0.5 ALPHA</p></header>
-      <nav><button className="primary" onClick={start}><strong>DEMO ARCADE</strong><small>Sirigaba Beach · 5 fases (original)</small></button>
-        <button className="primary" onClick={startStory}><strong>MODO HISTÓRIA</strong><small>Capítulo 1 · Confusão na orla</small></button>
-        <button className="primary" onClick={startDuel}><strong>MODO LUTA</strong><small>Duelo 1×1 · Protagonista vs Bêbado</small></button>
-        <p className="manual">Joystick · Jab · Golpe forte · Esquiva · Especial</p>
-        <p className="keyboard-hint">WASD · J / K · L · E · Esc</p>
-        {config}</nav>
+    <section className={`menu-panel mode-panel ${section==='duel'?'duel-panel':''}`}>
+      <header><h1>SUNSET<br/>BRAWLER</h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">MOBILE · v0.6 ALPHA</p></header>
+      <div className="mode-body">
+        <div className="mode-tabs" role="tablist" aria-label="Modos de jogo"><button role="tab" aria-selected={section==='beat'} onClick={()=>setSection('beat')}>BEAT 'EM UP</button><button role="tab" aria-selected={section==='duel'} onClick={()=>setSection('duel')}>LUTA STREET FIGHT</button></div>
+        {section==='beat'?<nav>
+          <button className="primary" onClick={startStory}><strong>MODO HISTÓRIA</strong><small>Capítulo 1 · Confusão na orla</small></button>
+          <button className="primary" onClick={()=>start(true)}><strong>NOVA DEMO</strong><small>5 fases · novos sprites e efeitos</small></button>
+          <button className="classic-button" onClick={()=>start(false)}><strong>DEMO CLÁSSICA</strong><small>Arcade original · 5 fases</small></button>
+          <p className="manual">Joystick · Jab · Forte · Esquiva · Especial</p>
+        </nav>:<DuelSetup config={duelConfig} onChange={setDuelConfig} onStart={startDuel}/>}
+        {config}
+      </div>
       <footer>Created by Rodolfo Melo</footer>
     </section>
     {portrait&&<div className="rotate-notice">Gire o celular para jogar na horizontal.</div>}
@@ -103,7 +113,7 @@ export default function App(){
     </header>
     {stats.isBossActive&&<div className="boss-alert">⚠ BOSS</div>}
     <MobileControls enabled={!overlay&&!portrait} specialUnlocked={stats.specialUnlocked} specialCooldown={stats.specialCooldown} onInput={input}/>
-    {overlay&&<div className={`game-overlay ${stats.isGameOver?'defeat':stats.isVictory?'victory':''}`}><section><h2>{stats.isGameOver?'K.O.!':stats.isVictory?'VICTORY!':'PAUSED'}</h2><p>CHAOS POINTS · {stats.chaos}</p>{stats.isPaused&&<button className="primary" onClick={resume} disabled={portrait}>CONTINUAR</button>}<button onClick={start}>REINICIAR</button><button onClick={menu}>MENU PRINCIPAL</button>{config}</section></div>}
+    {overlay&&<div className={`game-overlay ${stats.isGameOver?'defeat':stats.isVictory?'victory':''}`}><section><h2>{stats.isGameOver?'K.O.!':stats.isVictory?'VICTORY!':'PAUSED'}</h2><p>CHAOS POINTS · {stats.chaos}</p>{stats.isPaused&&<button className="primary" onClick={resume} disabled={portrait}>CONTINUAR</button>}<button onClick={()=>start(remix)}>REINICIAR</button><button onClick={menu}>MENU PRINCIPAL</button>{config}</section></div>}
     {portrait&&<div className="portrait-overlay"><strong>Gire o celular</strong><span>O jogo foi pausado. Continue na horizontal.</span><button className="primary" onClick={requestLandscape}>Tela cheia</button><button onClick={menu}>Menu principal</button></div>}
   </main>;
 }
