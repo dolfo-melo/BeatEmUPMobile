@@ -23,3 +23,11 @@ Use a real phone in landscape: hold movement and attack together, release either
 - Luta Street Fight: escolha do jogador e rival (inclusive chefes), seis cenários existentes, dificuldade, tempo, melhor de 1/3/5 e efeitos gráficos. Todos os lutadores usam o mesmo conjunto de comandos, com parâmetros de velocidade/força distintos; ainda sem golpes exclusivos para cada um.
 - Animação visual amostrada a 24 Hz, mantendo a simulação de combate a 60 Hz. Atlas de 16 poses por personagem com movimento interpolado por transformação; não são 24 desenhos inéditos por segundo.
 - Prévia narrativa ao final do tutorial: aparição do Maromba junto aos quiosques. Diálogos provisórios para desenvolver o capítulo.
+
+## v0.7 Alpha — exploração e Motion Comic
+
+- Modo História: mantém vídeo, tutorial, convocação e combate contra seis reforços; Maromba permanece o antagonista inicial. Após a abertura do capítulo, a HQ oficial recapitula a confusão e libera a exploração lateral da orla.
+- Orla: panorama oficial, câmera horizontal limitada ao cenário, salto com gravidade e colisão nos bancos, vendedor de coco oficial, objetivos de proximidade e checkpoint local (orla, quiosque, partida). Controle: joystick/A-D/setas, PULAR/Espaço, AÇÃO/E. Pausa ao sair de foco ou girar o aparelho.
+- Motion Comic: faixas das colagens oficiais, avanço automático, manual, pausa e pular. Balões originais mantidos; sem dublagem. O quiosque revela rumores, não o chefe; a partida encerra o recorte jogável. As páginas posteriores do Caranguejão permanecem na biblioteca para não antecipar a revelação.
+- Arquivos de origem: 188084.webp (prólogo), 188109.webp (quiosque), 188106.webp (lendas), 188116.webp (partida), Passeio costeiro tropical ao entardecer.png e Vendedor de coco idoso.png (convertidos para WebP para mobile).
+- Demo clássica, Nova Demo e Street Fight permanecem independentes. Android necessita teste no aparelho real; Actions compila APK debug.
