@@ -9,16 +9,23 @@ import type {Step,TutorialEvent} from './tutorial';
 
 export const STORY_BACKGROUND='/story/chapter-1/plaza.webp';
 export const STORY_FALLBACK='/background/mobile/phase-3.webp';
-export interface StoryStats {step:Step|'complete'; hp:number; enemyHp:number; enemyMax:number; lost:boolean; paused:boolean;}
+export const REINFORCEMENT_TOTAL=6;
+export type Encounter='guided'|'reinforcements';
+export interface StoryStats {step:Step|'reinforcements'|'complete'; hp:number; enemyHp:number; enemyMax:number; lost:boolean; paused:boolean; defeated?:number; total?:number; wave?:number;}
 const BOTTOM=FLOOR_BOTTOM-8;
 const TOP=330;
 const arrows:Record<string,string>={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'};
 const overlap=(a:Rect,b:Rect)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
 
-// Independent, single-encounter story engine. Arcade GameEngine is not changed.
+// Story-only encounters. Arcade GameEngine is not changed.
 export class StoryEngine {
   private player=new Player(380,460);
   private enemy=new Enemy(570,460,'#ef4444',false,70);
+  private encounter:Encounter;
+  private waveEnemies:Enemy[]=[];
+  private waveNumber=0;
+  private defeated=0;
+  private waveDelay=0;
   private keys=new Set<string>();
   private touch=new Set<string>();
   private taps=new Set<string>();
@@ -37,10 +44,11 @@ export class StoryEngine {
   private bg=new Image();
   private ctx:CanvasRenderingContext2D;
   private onStats:(stats:StoryStats)=>void;
-  constructor(canvas:HTMLCanvasElement,onStats:(stats:StoryStats)=>void){
+  constructor(canvas:HTMLCanvasElement,onStats:(stats:StoryStats)=>void,encounter:Encounter='guided'){
     const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas indisponível');
-    this.ctx=ctx;this.onStats=onStats;
+    this.ctx=ctx;this.onStats=onStats;this.encounter=encounter;
     this.enemy.setTarget(this.player);this.enemy.facing=-1;this.enemy.speed=2.4;this.enemy.attackDamage=4;
+    if(encounter==='reinforcements'){this.player.x=STAGE_WIDTH/2;this.player.y=460;this.spawnWave();}
     this.bg.onerror=()=>{this.bg.onerror=null;this.bg.src=STORY_FALLBACK;};this.bg.src=STORY_BACKGROUND;
     window.addEventListener('keydown',this.down);window.addEventListener('keyup',this.up);
     window.addEventListener('blur',this.handleBlur);
@@ -78,6 +86,7 @@ export class StoryEngine {
   }
   private update(){
     if(this.paused||this.finished||this.lost||this.step==='complete')return;
+    if(this.encounter==='reinforcements'){this.updateReinforcements();return;}
     if(this.enemyDefeated){
       this.enemy.update();this.player.update();
       if(++this.deathFrames>=55)this.next('defeated');
@@ -119,8 +128,54 @@ export class StoryEngine {
     }
     this.publish();
   }
+  private spawnWave(){
+    this.waveNumber++;
+    const positions=this.waveNumber===1?[[140,375],[920,440],[880,552]]:[[160,545],[180,355],[930,470]];
+    this.waveEnemies=positions.map(([x,y],i)=>{
+      const e=new Enemy(x,y,'#ef4444',false,27);
+      e.setTarget(this.player);e.facing=x<this.player.x?1:-1;
+      e.speed=1.9+i*.13;e.attackDamage=3;
+      return e;
+    });
+    this.waveDelay=0;
+  }
+  private updateReinforcements(){
+    const commands=new Set([...this.keys,...this.touch,...this.taps].filter(k=>allowedAction('fight',k)));
+    this.taps.clear();
+    this.player.handleInput(commands,()=>{});this.player.update();this.bounded(this.player);
+    const living=this.waveEnemies.filter(e=>e.hp>0);
+    // Brief recovery beat between groups; never spawn more than three at once.
+    if(living.length===0){
+      this.waveEnemies.forEach(e=>e.update());
+      if(++this.waveDelay>=55){
+        if(this.defeated>=REINFORCEMENT_TOTAL){this.finished=true;this.step='complete';this.clear();}
+        else this.spawnWave();
+      }
+      this.publish();return;
+    }
+    for(const e of living){e.updateAI();e.update();this.bounded(e);}
+    // Keep nearby enemies visually distinct and avoid a single overlapping pile.
+    for(let i=0;i<living.length;i++)for(let j=i+1;j<living.length;j++){
+      const a=living[i],b=living[j],dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy);
+      if(dist<48){const push=(48-dist)*.08;const ux=dist>0?dx/dist:1,uy=dist>0?dy/dist:0;
+        a.x-=ux*push;a.y-=uy*push;b.x+=ux*push;b.y+=uy*push;this.bounded(a);this.bounded(b);}
+    }
+    const hit=this.player.getAttackHitbox();
+    for(const e of this.waveEnemies){
+      if(e.hp<=0){e.update();continue;}
+      if(hit&&overlap(hit,e.getHitbox())&&e.takeDamage(this.player.state===EntityState.ATTACKING_JAB?9:18,this.player.facing)){
+        audioManager.playHit();if(e.hp<=0){this.defeated++;continue;}
+      }
+      const incoming=e.getAttackHitbox();
+      if(incoming&&overlap(incoming,this.player.getHitbox())&&this.player.takeDamage(e.attackDamage,e.facing))audioManager.playHit();
+      if(this.player.hp<=0){this.lost=true;this.clear();break;}
+    }
+    this.publish();
+  }
   private publish(){
-    const stats:StoryStats={step:this.step,hp:this.player.hp,enemyHp:this.enemy.hp,enemyMax:this.enemy.maxHp,lost:this.lost,paused:this.paused};
+    const stats:StoryStats=this.encounter==='reinforcements'
+      ?{step:this.finished?'complete':'reinforcements',hp:this.player.hp,enemyHp:this.waveEnemies.reduce((sum,e)=>sum+e.hp,0),enemyMax:81,lost:this.lost,paused:this.paused,defeated:this.defeated,total:REINFORCEMENT_TOTAL,wave:this.waveNumber}
+      :{step:this.step,hp:this.player.hp,enemyHp:this.enemy.hp,enemyMax:this.enemy.maxHp,lost:this.lost,paused:this.paused};
     const signature=JSON.stringify(stats);if(signature!==this.previous){this.previous=signature;this.onStats(stats);}
   }
   private draw(){
@@ -128,7 +183,7 @@ export class StoryEngine {
     if(this.bg.complete&&this.bg.naturalWidth){
       const c=coverCrop(this.bg.naturalWidth,this.bg.naturalHeight);ctx.drawImage(this.bg,c.x,c.y,c.w,c.h,0,0,STAGE_WIDTH,STAGE_HEIGHT);
     }else{ctx.fillStyle='#906b50';ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);}
-    [this.player,this.enemy].sort((a,b)=>a.y-b.y).forEach(e=>e.draw(ctx));
+    [this.player,...(this.encounter==='reinforcements'?this.waveEnemies:[this.enemy])].sort((a,b)=>a.y-b.y).forEach(e=>e.draw(ctx));
     if(this.step==='dodge'&&!this.paused){
       ctx.save();ctx.font='bold 24px system-ui';ctx.textAlign='center';ctx.strokeStyle='#0f172a';ctx.lineWidth=5;ctx.strokeText('!',this.enemy.x,this.enemy.y-175);ctx.fillStyle='#facc15';ctx.fillText('!',this.enemy.x,this.enemy.y-175);ctx.restore();
     }

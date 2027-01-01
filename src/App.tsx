@@ -75,7 +75,7 @@ export default function App(){
   if(story)return <StoryChapter onMenu={leaveStory} portrait={portrait} muted={muted} volume={volume} requestLandscape={requestLandscape}/>;
   if(!playing)return <main className="menu-screen" onPointerDown={()=>audioManager.unlock(theme)} onPointerUpCapture={()=>audioManager.unlock(theme)}>
     <section className="menu-panel">
-      <header><h1>SUNSET<br/>BRAWLER</h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">MOBILE · v0.3 ALPHA</p></header>
+      <header><h1>SUNSET<br/>BRAWLER</h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">MOBILE · v0.4 ALPHA</p></header>
       <nav><button className="primary" onClick={start}><strong>DEMO ARCADE</strong><small>Sirigaba Beach · 5 fases (original)</small></button>
         <button className="primary" onClick={startStory}><strong>MODO HISTÓRIA</strong><small>Capítulo 1 · Confusão na orla</small></button>
         <p className="manual">Joystick · Jab · Golpe forte · Esquiva · Especial</p>
