@@ -1,3 +1,4 @@
+import { STAGE_WIDTH, STAGE_HEIGHT } from './viewport';
 
 import { Entity } from './Entity';
 import { EntityState } from '../types';
@@ -366,7 +367,7 @@ export class Player extends Entity {
       if (progress < 0.1) {
         const flashOpacity = (1 - progress / 0.1) * 0.4;
         ctx.fillStyle = `rgba(255, 255, 255, ${flashOpacity})`;
-        ctx.fillRect(0, 0, 800, 600);
+        ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
       }
     }
 
@@ -379,4 +380,3 @@ export class Player extends Entity {
     return '#3b82f6';
   }
 }
-
