@@ -165,6 +165,10 @@ class AudioManager {
    * SECTION: OGG SFX PLAYER
    * Summary: Helper function to play a recorded sound clip (e.g., .ogg or .wav).
    */
+  public preloadSfx(paths:string[]) {
+    if(this.ctx)for(const path of paths)void this.getBuffer(path);
+  }
+
   public async playSfxBuffer(path: string, volume: number = 0.5) {
     if (!this.ctx || !this.masterGain || this.ctx.state === 'suspended') return;
     

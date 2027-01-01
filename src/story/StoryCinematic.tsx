@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Player} from '../game/Player';
+import {drawStoryFighter,preloadStoryArt} from './StoryFighterArt';
 import {Enemy} from '../game/Enemy';
 import {EntityState} from '../types';
 import {STAGE_WIDTH,STAGE_HEIGHT,coverCrop} from '../game/viewport';
@@ -22,7 +23,7 @@ export default function StoryCinematic({kind,portrait,onDone,onMenu}:Props){
   useEffect(()=>{
     if(portrait||paused){audioManager.pauseMusic();return;}
     audioManager.playTheme(ThemeType.PHASE_1,true);
-    const ctx=canvas.current?.getContext('2d');if(!ctx)return;
+    const ctx=canvas.current?.getContext('2d');if(!ctx)return;preloadStoryArt();
     const bg=new Image();bg.onerror=()=>{bg.onerror=null;bg.src=STORY_FALLBACK;};bg.src=STORY_BACKGROUND;
     const player=new Player(390,480);
     const caller=new Enemy(640,480,'#ef4444',false,30);caller.facing=-1;
@@ -66,7 +67,7 @@ export default function StoryCinematic({kind,portrait,onDone,onMenu}:Props){
       const center=Math.max(STAGE_WIDTH/(2*zoom),Math.min(STAGE_WIDTH-STAGE_WIDTH/(2*zoom),focus));
       ctx.translate(STAGE_WIDTH/2,STAGE_HEIGHT/2);ctx.scale(zoom,zoom);ctx.translate(-center,-STAGE_HEIGHT/2);
       if(bg.complete&&bg.naturalWidth){const c=coverCrop(bg.naturalWidth,bg.naturalHeight);ctx.drawImage(bg,c.x,c.y,c.w,c.h,0,0,STAGE_WIDTH,STAGE_HEIGHT);}
-      actors.sort((a,b)=>a.y-b.y).forEach(e=>e.draw(ctx));ctx.restore();
+      actors.sort((a,b)=>a.y-b.y).forEach(e=>{if(e===player)drawStoryFighter(ctx,e,'hero');else if(e===caller)drawStoryFighter(ctx,e,'drunk');else e.draw(ctx);});ctx.restore();
       // Speech marker above the caller rather than an extra sprite animation.
       if(kind==='call'&&b===1){ctx.save();ctx.font='bold 32px system-ui';ctx.fillStyle='#facc15';ctx.strokeStyle='#0f172a';ctx.lineWidth=5;const x=(caller.x-center)*zoom+STAGE_WIDTH/2;const y=(caller.y-170-STAGE_HEIGHT/2)*zoom+STAGE_HEIGHT/2;ctx.strokeText('!',x,y);ctx.fillText('!',x,y);ctx.restore();}
       if(kind==='chapter'&&b===2){ctx.fillStyle='rgba(2,6,23,.35)';ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);}
