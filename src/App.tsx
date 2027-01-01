@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameEngine } from './game/GameEngine';
+import { STAGE_WIDTH, STAGE_HEIGHT } from './game/viewport';
 import type { GameStats } from './types';
 import { audioManager, ThemeType } from './game/AudioManager';
 import MobileControls from './MobileControls';
 import './index.css';
 
 const initialStats: GameStats = {
-  hp: 100, maxHp: 100, chaos: 0, multiplier: 1, phase: 1, streak: 0,
-  targetChaos: 100, specialCooldown: 0, specialUnlocked: false,
-  isBossActive: false, isVictory: false, isVictoryTransition: false, isGameOver: false, isPaused: false
+  hp:100,maxHp:100,chaos:0,multiplier:1,phase:1,streak:0,targetChaos:100,
+  specialCooldown:0,specialUnlocked:false,isBossActive:false,isVictory:false,
+  isVictoryTransition:false,isGameOver:false,isPaused:false
 };
 function requestLandscape() {
   if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -18,71 +19,77 @@ function requestLandscape() {
     }).catch(() => {});
   }
 }
+function themeFor(playing: boolean, stats: GameStats) {
+  return !playing || stats.isPaused ? ThemeType.MENU : stats.hp<=0 ? ThemeType.DEFEAT :
+    stats.isVictory || stats.isVictoryTransition ? ThemeType.VICTORY :
+    stats.isBossActive ? (stats.phase===3?ThemeType.BOSS_1:ThemeType.BOSS_2) :
+    ThemeType[`PHASE_${stats.phase}` as keyof typeof ThemeType] || ThemeType.PHASE_1;
+}
 
 export default function App(){
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const engine = useRef<GameEngine|null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [run, setRun] = useState(0);
-  const [stats, setStats] = useState(initialStats);
-  const [volume, setVolume] = useState(.4);
-  const [muted, setMuted] = useState(false);
-  const [portrait, setPortrait] = useState(false);
-  const input = useCallback((keys:Set<string>) => engine.current?.setTouchKeys(keys), []);
-  useEffect(() => {
-    const query = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
-    const check = () => {setPortrait(query.matches); if(query.matches) engine.current?.pause();};
-    check(); query.addEventListener('change', check);
-    return () => query.removeEventListener('change', check);
-  }, []);
-  useEffect(() => {
-    if (!playing || !canvas.current) return;
+  const canvas=useRef<HTMLCanvasElement>(null);
+  const engine=useRef<GameEngine|null>(null);
+  const [playing,setPlaying]=useState(false);
+  const [run,setRun]=useState(0);
+  const [stats,setStats]=useState(initialStats);
+  const [volume,setVolume]=useState(.4);
+  const [muted,setMuted]=useState(false);
+  const [portrait,setPortrait]=useState(false);
+  const input=useCallback((keys:Set<string>)=>engine.current?.setTouchKeys(keys),[]);
+  const theme=themeFor(playing,stats);
+  useEffect(()=>{
+    const query=window.matchMedia('(orientation: portrait) and (pointer: coarse)');
+    const check=()=>{setPortrait(query.matches);if(query.matches)engine.current?.pause();};
+    check();query.addEventListener('change',check);
+    return()=>query.removeEventListener('change',check);
+  },[]);
+  useEffect(()=>{
+    if(!playing||!canvas.current)return;
     setStats(initialStats);
-    const instance = new GameEngine(canvas.current, setStats);
-    engine.current = instance;
-    if (portrait) instance.pause();
+    const instance=new GameEngine(canvas.current,setStats);
+    engine.current=instance;
+    if(portrait)instance.pause();
     canvas.current.focus({preventScroll:true});
-    return () => {instance.cleanup(); if(engine.current===instance) engine.current=null;};
-  // Orientation changes pause the existing engine, rather than recreating the match.
-  }, [playing, run]);
-  useEffect(() => {
-    const theme = !playing || stats.isPaused ? ThemeType.MENU : stats.hp <= 0 ? ThemeType.DEFEAT :
-      stats.isVictory || stats.isVictoryTransition ? ThemeType.VICTORY :
-      stats.isBossActive ? (stats.phase===3?ThemeType.BOSS_1:ThemeType.BOSS_2) :
-      ThemeType[`PHASE_${stats.phase}` as keyof typeof ThemeType] || ThemeType.PHASE_1;
-    if (playing) void audioManager.playTheme(theme, true);
-  }, [playing,stats.isPaused,stats.hp<=0,stats.isVictory,stats.isVictoryTransition,stats.isBossActive,stats.phase]);
-  useEffect(() => {audioManager.setVolume(volume); audioManager.setMusicMute(muted);}, [volume, muted]);
-  const start = () => {
-    requestLandscape();
-    void audioManager.init();
-    setStats(initialStats); setPlaying(true); setRun(x=>x+1);
-  };
-  const resume = () => { if(!portrait) engine.current?.togglePause(); };
-  const overlay = stats.isPaused || stats.isGameOver || stats.isVictory;
-  const config = <div className="audio-settings"><label>Volume <input type="range" min="0" max="1" step=".01" value={volume} onChange={e=>setVolume(+e.target.value)}/></label><button onClick={()=>setMuted(x=>!x)}>{muted?'Som desligado':'Som ligado'}</button></div>;
-  if (!playing) return <main className="menu-screen">
+    return()=>{instance.cleanup();if(engine.current===instance)engine.current=null;};
+  },[playing,run]);
+  useEffect(()=>{
+    audioManager.playTheme(theme,true);
+    const visibility=()=>{if(document.hidden)audioManager.pauseMusic();else audioManager.playTheme(theme,true);};
+    document.addEventListener('visibilitychange',visibility);
+    return()=>document.removeEventListener('visibilitychange',visibility);
+  },[theme]);
+  useEffect(()=>{audioManager.setVolume(volume);audioManager.setMusicMute(muted);},[volume,muted]);
+  const toggleMusic=()=>{audioManager.setMusicMute(!muted);setMuted(!muted);audioManager.unlock(theme);};
+  const start=()=>{audioManager.unlock(ThemeType.PHASE_1);requestLandscape();setStats(initialStats);setPlaying(true);setRun(x=>x+1);};
+  const resume=()=>{if(!portrait){audioManager.unlock(themeFor(true,{...stats,isPaused:false}));engine.current?.togglePause();}};
+  const menu=()=>{audioManager.unlock(ThemeType.MENU);setPlaying(false);};
+  const overlay=stats.isPaused||stats.isGameOver||stats.isVictory;
+  const hp=Math.max(0,Math.min(100,stats.hp/stats.maxHp*100));
+  const special=Math.max(0,Math.min(100,(1-stats.specialCooldown)*100));
+  const config=<div className="audio-settings"><button onClick={toggleMusic} aria-pressed={!muted}>{muted?'♪ Music OFF':'♪ Music ON'}</button><label>Volume <input type="range" min="0" max="1" step=".01" value={volume} onChange={e=>{audioManager.unlock(theme);setVolume(+e.target.value);}}/></label></div>;
+  if(!playing)return <main className="menu-screen" onPointerDown={()=>audioManager.unlock(theme)} onPointerUpCapture={()=>audioManager.unlock(theme)}>
     <section className="menu-panel">
-      <header><p className="eyebrow">CAOS BEACH</p><h1>SUNSET<br/>BRAWLER</h1><p className="version">MOBILE · v0.1 ALPHA</p></header>
-      <nav><button onClick={start}><strong>JOGAR</strong><small>Sirigaba Beach · 5 fases</small></button>
-        <p className="manual">Movimento · Jab · Golpe forte · Esquiva · Especial</p>
-        <p className="keyboard-hint">Teclado: WASD · J / K · L · E · Esc</p></nav>
-      <footer>{config}</footer>
+      <header><h1>SUNSET<br/>BRAWLER</h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">MOBILE · v0.2 ALPHA</p></header>
+      <nav><button className="primary" onClick={start}><strong>START GAME</strong><small>Sirigaba Beach · 5 fases</small></button>
+        <p className="manual">Joystick · Jab · Golpe forte · Esquiva · Especial</p>
+        <p className="keyboard-hint">WASD · J / K · L · E · Esc</p>
+        {config}</nav>
+      <footer>Created by Rodolfo Melo</footer>
     </section>
-    <div className="rotate-notice">Gire o celular para jogar na horizontal.</div>
+    {portrait&&<div className="rotate-notice">Gire o celular para jogar na horizontal.</div>}
   </main>;
-  return <main className="play-screen">
-    <div className="arena">
-      <canvas ref={canvas} width={800} height={600} tabIndex={0} aria-label="Arena de combate"/>
-    </div>
+  return <main className="play-screen" onPointerDown={()=>audioManager.unlock(theme)} onPointerUpCapture={()=>audioManager.unlock(theme)}>
+    <div className="arena-backdrop" style={{backgroundImage:`url('/background/mobile/phase-${stats.phase}.webp')`}}/>
+    <div className="arena"><canvas ref={canvas} width={STAGE_WIDTH} height={STAGE_HEIGHT} tabIndex={0} aria-label="Arena de combate 16:9"/></div>
     <header className="hud">
-      <div className="health"><span>{Math.max(0,Math.ceil(stats.hp))}% HP</span><div className="bar"><div style={{width:`${Math.max(0,Math.min(100,stats.hp/stats.maxHp*100))}%`}}/></div></div>
-      <div className="score"><strong>{stats.chaos.toString().padStart(6,'0')}</strong><small>Fase {stats.phase}/5 · Meta {stats.targetChaos} · x{stats.multiplier}</small></div>
-      <button aria-label="Pausar" onClick={()=>engine.current?.togglePause()}>Ⅱ</button>
+      <div className="health hud-panel"><div className="hud-label"><span>PLAYER HEALTH</span><b>{Math.ceil(hp)}%</b></div><div className="bar"><div className={hp<35?'low':''} style={{width:`${hp}%`}}/></div>
+        <div className="special"><span>ESPECIAL</span><div className="special-bar"><i style={{width:`${stats.specialUnlocked?special:0}%`}}/></div><b>{!stats.specialUnlocked?'FASE 3':stats.specialCooldown>0?'WAIT':'READY'}</b></div></div>
+      <div className="score hud-panel"><span className="hud-label">CHAOS POINTS</span><strong>{stats.chaos.toString().padStart(6,'0')}</strong><div className="phase"><b>FASE {stats.phase}/5</b><span>META {stats.targetChaos}</span></div></div>
+      <div className="right-hud"><div className="streak hud-panel"><span>STREAK</span><strong>{stats.streak}</strong></div><div className={`mult ${stats.multiplier>1?'boost':''}`}><span>MULT</span><strong>x{stats.multiplier}</strong></div><div className="hud-buttons"><button aria-label={muted?'Ativar música':'Silenciar música'} aria-pressed={!muted} onClick={toggleMusic}>{muted?'♪×':'♪'}</button><button aria-label="Pausar" onClick={()=>engine.current?.togglePause()}>Ⅱ</button></div></div>
     </header>
-    {stats.isBossActive && <div className="boss-alert">CHEFE!</div>}
+    {stats.isBossActive&&<div className="boss-alert">⚠ BOSS</div>}
     <MobileControls enabled={!overlay&&!portrait} specialUnlocked={stats.specialUnlocked} specialCooldown={stats.specialCooldown} onInput={input}/>
-    {overlay && <div className="game-overlay"><section><h2>{stats.isGameOver?'K.O.':stats.isVictory?'VITÓRIA':'PAUSADO'}</h2><p>Pontuação: {stats.chaos}</p>{stats.isPaused&&<button onClick={resume} disabled={portrait}>Continuar</button>}<button onClick={()=>{setStats(initialStats);setRun(x=>x+1);}}>Reiniciar</button><button onClick={()=>setPlaying(false)}>Menu principal</button>{config}</section></div>}
-    {portrait && <div className="portrait-overlay"><strong>Gire o celular</strong><span>O jogo foi pausado. Continue na horizontal.</span><button onClick={requestLandscape}>Tela cheia</button><button onClick={()=>setPlaying(false)}>Menu principal</button></div>}
+    {overlay&&<div className={`game-overlay ${stats.isGameOver?'defeat':stats.isVictory?'victory':''}`}><section><h2>{stats.isGameOver?'K.O.!':stats.isVictory?'VICTORY!':'PAUSED'}</h2><p>CHAOS POINTS · {stats.chaos}</p>{stats.isPaused&&<button className="primary" onClick={resume} disabled={portrait}>CONTINUAR</button>}<button onClick={start}>REINICIAR</button><button onClick={menu}>MENU PRINCIPAL</button>{config}</section></div>}
+    {portrait&&<div className="portrait-overlay"><strong>Gire o celular</strong><span>O jogo foi pausado. Continue na horizontal.</span><button className="primary" onClick={requestLandscape}>Tela cheia</button><button onClick={menu}>Menu principal</button></div>}
   </main>;
 }
