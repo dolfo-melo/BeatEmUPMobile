@@ -1,0 +1,13 @@
+.duel-hud{position:absolute;top:max(6px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:grid;grid-template-columns:minmax(0,1fr) clamp(54px,11dvh,100px) minmax(0,1fr) 44px;align-items:start;gap:clamp(4px,1vw,12px);z-index:2;pointer-events:none}
+.duel-health{padding:5px 7px;background:#0f172ae6;border:1px solid #64748b;border-bottom:4px solid #020617;border-right:3px solid #020617}
+.duel-health-label{display:flex;justify-content:space-between;font:900 clamp(9px,2.7dvh,16px) system-ui;letter-spacing:.025em;color:#f8fafc;gap:4px}
+.duel-health.opponent .duel-health-label{flex-direction:row-reverse;color:#fecaca}
+.duel-hp-track{height:clamp(13px,4dvh,25px);background:#450a0a;border:2px solid #111827;box-shadow:inset 0 0 4px #000;margin:4px 0;display:flex}
+.duel-hp-track>div{height:100%;background:linear-gradient(#fef08a 0%,#65a30d 20%,#22c55e 100%);transition:width .12s linear}
+.duel-health.opponent .duel-hp-track{justify-content:flex-end}
+.duel-health.opponent .duel-hp-track>div{background:linear-gradient(#fde68a,#f97316 35%,#dc2626)}
+.duel-rounds{display:flex;gap:5px}.opponent .duel-rounds{justify-content:flex-end}.duel-rounds i{height:9px;width:9px;background:#475569;border:1px solid #94a3b8;transform:rotate(45deg)}.duel-rounds i.won{background:#facc15;border-color:#fef08a}
+.duel-clock{background:#0f172ae6;border:2px solid #facc15;border-bottom:4px solid #a16207;display:grid;text-align:center;padding:3px 0;color:#facc15}.duel-clock small{font:900 clamp(8px,2dvh,12px) monospace}.duel-clock strong{font:1000 clamp(23px,7dvh,55px)/1 system-ui;letter-spacing:-.1em;margin-right:.1em}.duel-clock .urgent{color:#fb7185}
+.duel-pause{width:44px;height:44px;background:#facc15;border:1px solid #ca8a04;border-bottom:4px solid #a16207;color:#020617;font-size:20px;pointer-events:auto}
+.duel-instruction{position:absolute;top:23%;left:50%;transform:translateX(-50%);width:min(95%,500px);font:900 clamp(9px,2.4dvh,15px) monospace;color:#fff;text-shadow:1px 2px #0f172a;text-align:center;pointer-events:none}
+.duel-screen .actions button[data-action="KeyE"]{border-color:#93c5fd;color:#bfdbfe}

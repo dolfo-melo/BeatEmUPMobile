@@ -1,22 +1,23 @@
 
-import { EntityState } from '../types';
+
 
 /**
  * SECTION: AUDIO CONSTANTS
  * Defines music tracks and conceptual themes for different game phases.
  */
-export enum ThemeType {
-  MENU = 'MENU',
-  PHASE_1 = 'PHASE_1',
-  PHASE_2 = 'PHASE_2',
-  PHASE_3 = 'PHASE_3',
-  PHASE_4 = 'PHASE_4',
-  PHASE_5 = 'PHASE_5',
-  BOSS_1 = 'BOSS_1',
-  BOSS_2 = 'BOSS_2',
-  DEFEAT = 'DEFEAT',
-  VICTORY = 'VICTORY'
-}
+export const ThemeType = {
+  MENU: 'MENU',
+  PHASE_1: 'PHASE_1',
+  PHASE_2: 'PHASE_2',
+  PHASE_3: 'PHASE_3',
+  PHASE_4: 'PHASE_4',
+  PHASE_5: 'PHASE_5',
+  BOSS_1: 'BOSS_1',
+  BOSS_2: 'BOSS_2',
+  DEFEAT: 'DEFEAT',
+  VICTORY: 'VICTORY'
+} as const;
+export type ThemeType = typeof ThemeType[keyof typeof ThemeType];
 
 const THEME_PATHS: Record<ThemeType, string> = {
   [ThemeType.MENU]: '/music/mainTheme.ogg',
@@ -34,7 +35,7 @@ const THEME_PATHS: Record<ThemeType, string> = {
 /**
  * SECTION: AUDIO MANAGER
  * Summary: Controls all sound in the game. It uses the Web Audio API to handle 
- * crossfading between themes and playing immediate SFX (both synth and OGG).
+ * streaming background music and playing immediate SFX (both synth and OGG).
  */
 class AudioManager {
   private ctx: AudioContext | null = null;
@@ -43,13 +44,13 @@ class AudioManager {
   private musicMuted: boolean = false;
 
   private currentTheme: ThemeType | null = null;
-  private activeSource: AudioBufferSourceNode | null = null;
-  private activeGain: GainNode | null = null;
+  private music: HTMLAudioElement | null = null;
+  private pendingPlay: Promise<void> | null = null;
   
   private buffers: Map<string, AudioBuffer> = new Map();
   private loadingMap: Map<string, Promise<AudioBuffer | null>> = new Map();
   private trackOffsets: Map<ThemeType, number> = new Map();
-  private lastStartTime: number = 0;
+
 
   constructor() {}
 
@@ -83,14 +84,15 @@ class AudioManager {
 
   setVolume(volume: number) {
     this.volume = volume;
+    if (this.music) this.music.volume = volume;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.musicMuted ? 0 : volume, this.ctx.currentTime, 0.1);
+      this.masterGain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.1);
     }
   }
 
   setMusicMute(muted: boolean) {
     this.musicMuted = muted;
-    this.setVolume(this.volume);
+    if (this.music) this.music.muted = muted;
   }
 
   /**
@@ -122,70 +124,51 @@ class AudioManager {
     return loadPromise;
   }
 
-  /**
-   * SECTION: MUSIC CONTROLLER
-   * Summary: Plays a specific background theme with crossfading support.
-   */
-  async playTheme(type: ThemeType, resume: boolean = false) {
-    await this.init();
-    if (!this.ctx || !this.masterGain) return;
-    
-    if (this.ctx.state === 'suspended') return;
-    if (this.currentTheme === type) return;
+  // Call directly in a trusted touch/click, before requesting fullscreen.
+  public unlock(type: ThemeType) {
+    void this.init();
+    this.playTheme(type, true);
+  }
 
-    const oldGain = this.activeGain;
-    const oldTheme = this.currentTheme;
+  public pauseMusic() { this.music?.pause(); }
 
-    if (oldTheme && this.activeSource) {
-      const elapsed = this.ctx.currentTime - this.lastStartTime;
-      const buffer = this.buffers.get(THEME_PATHS[oldTheme]);
-      if (buffer) {
-        const currentOffset = this.trackOffsets.get(oldTheme) || 0;
-        this.trackOffsets.set(oldTheme, (currentOffset + elapsed) % buffer.duration);
+  public playTheme(type: ThemeType, resume = false) {
+    if (this.currentTheme !== type || !this.music) {
+      if (this.music && this.currentTheme) {
+        this.trackOffsets.set(this.currentTheme, this.music.currentTime);
+        this.music.pause();
+        this.music.removeAttribute('src');
+        this.music.load();
       }
+      const music = new Audio(THEME_PATHS[type]);
+      music.preload = 'auto';
+      music.loop = true;
+      music.volume = this.volume;
+      music.muted = this.musicMuted;
+      const offset = resume ? this.trackOffsets.get(type) || 0 : 0;
+      if (offset > 0) music.addEventListener('loadedmetadata', () => {
+        if (this.music === music && Number.isFinite(music.duration)) music.currentTime = offset % music.duration;
+      }, { once: true });
+      this.music = music;
+      this.currentTheme = type;
+      this.pendingPlay = null;
     }
-
-    this.currentTheme = type;
-
-    const fadeTime = 0.5;
-    if (oldGain) {
-      oldGain.gain.setTargetAtTime(0.001, this.ctx.currentTime, fadeTime / 3);
-      const prevSource = this.activeSource;
-      setTimeout(() => {
-        try { prevSource?.stop(); } catch(e) {}
-      }, fadeTime * 1000 + 100);
-    }
-
-    const buffer = await this.getBuffer(THEME_PATHS[type]);
-    if (!buffer || this.currentTheme !== type) return;
-
-    const newSource = this.ctx.createBufferSource();
-    const newGain = this.ctx.createGain();
-    
-    newSource.buffer = buffer;
-    newSource.loop = true;
-    newSource.connect(newGain);
-    newGain.connect(this.masterGain);
-
-    const offset = resume ? (this.trackOffsets.get(type) || 0) : 0;
-    
-    newGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-    newGain.gain.exponentialRampToValueAtTime(1.0, this.ctx.currentTime + fadeTime);
-
-    try {
-      newSource.start(0, offset);
-      this.lastStartTime = this.ctx.currentTime;
-      this.activeSource = newSource;
-      this.activeGain = newGain;
-    } catch (e) {
-      console.error("AudioManager: Failed to start theme source.", e);
-    }
+    if (document.hidden || !this.music.paused || this.pendingPlay) return;
+    const music = this.music;
+    // A blocked/failed attempt must be retryable from the next gesture.
+    this.pendingPlay = music.play().catch(() => {}).finally(() => {
+      if (this.music === music) this.pendingPlay = null;
+    });
   }
 
   /**
    * SECTION: OGG SFX PLAYER
    * Summary: Helper function to play a recorded sound clip (e.g., .ogg or .wav).
    */
+  public preloadSfx(paths:string[]) {
+    if(this.ctx)for(const path of paths)void this.getBuffer(path);
+  }
+
   public async playSfxBuffer(path: string, volume: number = 0.5) {
     if (!this.ctx || !this.masterGain || this.ctx.state === 'suspended') return;
     
