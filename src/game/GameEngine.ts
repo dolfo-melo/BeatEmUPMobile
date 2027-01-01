@@ -88,11 +88,11 @@ export class GameEngine {
 
     // Preload phase background images
     const bgPaths: [number, string][] = [
-      [1, '/background/phaseOneBackground.png'],
-      [2, '/background/PhaseTwoBackground.png'],
-      [3, '/background/PhaseThreeBackground.png'],
-      [4, '/background/phaseFourBackground.png'],
-      [5, '/background/phaseFiveBackground.png'],
+      [1, '/background/mobile/phase-1.webp'],
+      [2, '/background/mobile/phase-2.webp'],
+      [3, '/background/mobile/phase-3.webp'],
+      [4, '/background/mobile/phase-4.webp'],
+      [5, '/background/mobile/phase-5.webp'],
     ];
     bgPaths.forEach(([phase, path]) => {
       const img = new Image();

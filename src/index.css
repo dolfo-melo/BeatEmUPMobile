@@ -4,7 +4,7 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behav
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #ffeb95;outline-offset:3px}
 .menu-screen,.play-screen{height:100%;height:100dvh;position:relative;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.menu-screen{display:grid;place-items:center;background:linear-gradient(110deg,#140d20ed 35%,#471a267a),url('/background/phaseOneBackground.png') center/cover}
+.menu-screen{display:grid;place-items:center;background:linear-gradient(110deg,#140d20ed 35%,#471a267a),url('/background/mobile/phase-1.webp') center/cover}
 .menu-panel{width:min(820px,94%);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px;padding:24px;background:#201328d9;border:2px solid #a66738;border-bottom:7px solid #0c0911;box-shadow:0 12px 60px #0008;border-radius:12px;max-height:94%;overflow:auto}
 .eyebrow,.version{font-size:12px;letter-spacing:.15em;color:#ffb46b;margin:0}
 h1{font-size:clamp(32px,7vw,76px);font-weight:1000;font-style:italic;line-height:.86;letter-spacing:-.07em;color:#ffd04f;margin:16px 0;text-shadow:4px 5px #9f3626}
