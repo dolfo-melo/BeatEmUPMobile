@@ -14,8 +14,8 @@ const INITIAL:StoryStats={step:'move',hp:100,enemyHp:70,enemyMax:70,lost:false,p
 const INTRO='/story/chapter-1/intro.mp4';
 const WAVE_INITIAL:StoryStats={step:'reinforcements',hp:100,enemyHp:81,enemyMax:81,lost:false,paused:false,defeated:0,total:REINFORCEMENT_TOTAL,wave:1};
 type Scene='intro'|'tutorial'|'call'|'reinforcements'|'chapter'|'end';
-interface Props{onMenu:()=>void;portrait:boolean;muted:boolean;volume:number;requestLandscape:()=>void}
-export default function StoryChapter({onMenu,portrait,muted,volume,requestLandscape}:Props){
+interface Props{onMenu:()=>void;onNewDemo:()=>void;portrait:boolean;muted:boolean;volume:number;requestLandscape:()=>void}
+export default function StoryChapter({onMenu,onNewDemo,portrait,muted,volume,requestLandscape}:Props){
   useEffect(()=>{preloadStoryArt();audioManager.preloadSfx(STORY_SOUNDS);},[]);
   const [scene,setScene]=useState<Scene>('intro');
   const [stats,setStats]=useState(INITIAL);
@@ -80,7 +80,7 @@ export default function StoryChapter({onMenu,portrait,muted,volume,requestLandsc
       <div className="game-overlay story-result"><section>
         <h2>TUTORIAL CONCLUÍDO</h2><p>{REINFORCEMENT_TOTAL} DE {REINFORCEMENT_TOTAL} REFORÇOS DERROTADOS</p>
         <p>Capítulo 1 · Confusão na Orla</p><p>Próximo objetivo: investigar os quiosques.</p>
-        <p>Continua na próxima atualização.</p><button className="primary" onClick={onMenu}>MENU PRINCIPAL</button><button onClick={replay}>REPETIR TUTORIAL</button>
+        <p>Próximo capítulo em desenvolvimento. Experimente o elenco e os efeitos da nova demo.</p><button className="primary" onClick={onNewDemo}>JOGAR NOVA DEMO</button><button onClick={onMenu}>MENU PRINCIPAL</button><button onClick={replay}>REPETIR TUTORIAL</button>
       </section></div>
     </>:<>
       <div className="arena-backdrop"  style={{backgroundImage:`url('${STORY_BACKGROUND}'), url('${STORY_FALLBACK}')`}}/>

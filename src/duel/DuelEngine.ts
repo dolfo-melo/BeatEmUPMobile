@@ -2,12 +2,14 @@ import {StoryPlayer} from '../story/StoryPlayer';
 import {DrunkOpponent} from '../story/DrunkOpponent';
 import {FightFeedback} from '../story/FightFeedback';
 import {drawStoryFighter,preloadStoryArt} from '../story/StoryFighterArt';
-import {STORY_BACKGROUND,STORY_FALLBACK} from '../story/StoryEngine';
+import {STORY_FALLBACK} from '../story/StoryEngine';
 import {STAGE_WIDTH,STAGE_HEIGHT,coverCrop} from '../game/viewport';
 import {EntityState} from '../types';
 import type {Rect} from '../types';
-import {resolveRound,ROUND_SECONDS,WIN_TARGET} from './rules';
+import {resolveRound,ROUND_SECONDS} from './rules';
 import type {RoundWinner} from './rules';
+import {DEFAULT_DUEL,FIGHTERS,ARENAS} from './roster';
+import type {DuelConfig} from './roster';
 export type DuelPhase='intro'|'fight'|'roundEnd'|'matchEnd';
 export interface DuelStats{hp:number;enemyHp:number;round:number;timer:number;playerWins:number;enemyWins:number;phase:DuelPhase;winner:RoundWinner|null;paused:boolean;guard:boolean;}
 const FLOOR=520,LOW=80,HIGH=STAGE_WIDTH-80;
@@ -25,10 +27,10 @@ export class DuelEngine{
   private phaseFrames=0;
   private frame=0;private last=0;private accumulator=0;private previous='';
   private bg=new Image();private ctx:CanvasRenderingContext2D;private onStats:(s:DuelStats)=>void;
-  constructor(canvas:HTMLCanvasElement,onStats:(s:DuelStats)=>void){
+  constructor(canvas:HTMLCanvasElement,onStats:(s:DuelStats)=>void,private config:DuelConfig=DEFAULT_DUEL){
     const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
     this.ctx=ctx;this.onStats=onStats;preloadStoryArt();
-    this.bg.onerror=()=>{this.bg.onerror=null;this.bg.src=STORY_FALLBACK;};this.bg.src=STORY_BACKGROUND;
+    this.bg.onerror=()=>{this.bg.onerror=null;this.bg.src=STORY_FALLBACK;};this.bg.src=ARENAS[this.config.arena]?.path??ARENAS[0].path;
     this.beginRound();
     window.addEventListener('keydown',this.down);window.addEventListener('keyup',this.up);window.addEventListener('blur',this.blur);
     document.addEventListener('visibilitychange',this.visibility);
@@ -37,10 +39,13 @@ export class DuelEngine{
   private beginRound(){
     this.player=new StoryPlayer(340,FLOOR);this.enemy=new DrunkOpponent(748,FLOOR,this.player);
     for(const e of [this.player,this.enemy]){e.hp=e.maxHp=100;e.height=140;e.width=60;e.scale=1.38;}
-    this.player.speed=5.4;this.enemy.speed=3.4;this.enemy.facing=-1;
-    this.feedback=new FightFeedback();
-    this.stats={...this.stats,hp:100,enemyHp:100,timer:ROUND_SECONDS,phase:'intro',winner:null,guard:false};
-    this.frames=ROUND_SECONDS*60;this.phaseFrames=100;this.clear();
+    const profile=FIGHTERS[this.config.player],opponent=FIGHTERS[this.config.opponent];
+    const difficulty={easy:.72,normal:1,hard:1.25}[this.config.difficulty];
+    this.player.speed=profile.speed;this.enemy.speed=3.4*opponent.speed/FIGHTERS.drunk.speed*difficulty;this.enemy.facing=-1;
+    this.enemy.pace=difficulty;this.enemy.stagger=this.config.opponent==='drunk';
+    this.feedback=new FightFeedback(this.config.effects);
+    this.stats={...this.stats,hp:100,enemyHp:100,timer:this.config.roundSeconds,phase:'intro',winner:null,guard:false};
+    this.frames=this.config.roundSeconds*60;this.phaseFrames=100;this.clear();
     this.feedback.announce('ROUND '+this.stats.round);this.publish();
   }
   private down=(e:KeyboardEvent)=>{
@@ -73,7 +78,7 @@ export class DuelEngine{
     if(this.stats.phase==='roundEnd'){
       this.player.update();this.enemy.update();
       if(--this.phaseFrames<=0){
-        if(this.stats.playerWins>=WIN_TARGET||this.stats.enemyWins>=WIN_TARGET){this.stats.phase='matchEnd';this.publish();}
+        if(this.stats.playerWins>=this.config.winTarget||this.stats.enemyWins>=this.config.winTarget){this.stats.phase='matchEnd';this.publish();}
         else{this.stats.round++;this.beginRound();}
       }
       return;
@@ -94,13 +99,13 @@ export class DuelEngine{
     this.feedback.observe(p,true);this.feedback.observe(e,false);
     const attack=p.getAttackHitbox();
     if(attack&&overlap(attack,e.getHitbox())){
-      const damage=p.state===EntityState.ATTACKING_STRAIGHT?18:9;
+      const damage=Math.round((p.state===EntityState.ATTACKING_STRAIGHT?18:9)*FIGHTERS[this.config.player].power);
       const counter=e.state===EntityState.WINDING_UP;
       if(e.takeDamage(damage,p.facing))this.feedback.hit(p,e,damage,true,counter);
     }
     const incoming=e.getAttackHitbox();
     if(incoming&&overlap(incoming,p.getHitbox())&&e.hp>0&&p.invincibleTimer<=0){
-      const damage=guard?2:e.state===EntityState.ATTACKING_STRAIGHT?13:8;
+      const damage=guard?2:Math.round((e.state===EntityState.ATTACKING_STRAIGHT?13:8)*FIGHTERS[this.config.opponent].power/ FIGHTERS.drunk.power*({easy:.75,normal:1,hard:1.2}[this.config.difficulty]));
       if(guard){p.hp=Math.max(0,p.hp-damage);p.invincibleTimer=12;p.vx=e.facing*4;this.feedback.block(p);if(p.hp<=0)p.setState(EntityState.DEAD);}
       else if(p.takeDamage(damage,e.facing))this.feedback.hit(e,p,damage,false);
     }
@@ -117,7 +122,7 @@ export class DuelEngine{
     if(this.bg.complete&&this.bg.naturalWidth){const c=coverCrop(this.bg.naturalWidth,this.bg.naturalHeight);ctx.drawImage(this.bg,c.x,c.y,c.w,c.h,-8,-8,STAGE_WIDTH+16,STAGE_HEIGHT+16);}
     else{ctx.fillStyle='#906b50';ctx.fillRect(-8,-8,STAGE_WIDTH+16,STAGE_HEIGHT+16);}
     // Draw both at a shared ground plane; larger atlas sprites for the duel.
-    drawStoryFighter(ctx,this.player,'hero',false,false);drawStoryFighter(ctx,this.enemy,'drunk',false,false);
+    drawStoryFighter(ctx,this.player,this.config.player,false,false);drawStoryFighter(ctx,this.enemy,this.config.opponent,false,false);
     if(this.stats.guard){ctx.save();ctx.strokeStyle='#93c5fd';ctx.globalAlpha=.65;ctx.lineWidth=4;ctx.beginPath();const a=this.player.facing===1?0:Math.PI;ctx.arc(this.player.x,this.player.y-110,85,a-1.1,a+1.1);ctx.stroke();ctx.restore();}
     if(this.enemy.state===EntityState.WINDING_UP&&this.stats.phase==='fight'){ctx.save();ctx.textAlign='center';ctx.font='900 30px system-ui';ctx.fillStyle='#facc15';ctx.strokeStyle='#0f172a';ctx.lineWidth=5;ctx.strokeText('!',this.enemy.x,FLOOR-260);ctx.fillText('!',this.enemy.x,FLOOR-260);ctx.restore();}
     this.feedback.drawWorld(ctx);ctx.restore();this.feedback.drawScreen(ctx);

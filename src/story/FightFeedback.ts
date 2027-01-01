@@ -9,6 +9,7 @@ type Spark={x:number;y:number;vx:number;vy:number;life:number;max:number;color:s
 type Caption={x:number;y:number;text:string;life:number;max:number;color:string;size:number};
 
 export class FightFeedback {
+  constructor(private effects=true){}
   private sparks:Spark[]=[];
   private captions:Caption[]=[];
   private lastStates=new WeakMap<Entity,EntityState>();
@@ -81,9 +82,10 @@ export class FightFeedback {
     this.sparks=this.sparks.filter(p=>p.life>0);this.captions=this.captions.filter(p=>p.life>0);
   }
   camera(ctx:CanvasRenderingContext2D){
-    if(this.shake>0){const s=this.shake;ctx.translate(Math.sin(this.elapsed*2.8)*s,Math.cos(this.elapsed*3.7)*s*.45);}
+    if(this.effects&&this.shake>0){const s=this.shake;ctx.translate(Math.sin(this.elapsed*2.8)*s,Math.cos(this.elapsed*3.7)*s*.45);}
   }
   drawWorld(ctx:CanvasRenderingContext2D){
+    if(!this.effects)return;
     ctx.save();ctx.lineCap='round';
     for(const p of this.sparks){
       ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.strokeStyle=p.color;
@@ -98,8 +100,8 @@ export class FightFeedback {
   }
   drawScreen(ctx:CanvasRenderingContext2D){
     ctx.save();
-    if(this.flash>0){ctx.fillStyle=`rgba(255,229,160,${this.flash*.025})`;ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);}
-    if(this.vignette>0){const g=ctx.createRadialGradient(STAGE_WIDTH/2,STAGE_HEIGHT/2,180,STAGE_WIDTH/2,STAGE_HEIGHT/2,STAGE_WIDTH*.57);g.addColorStop(0,'#0000');g.addColorStop(1,`rgba(185,28,28,${this.vignette*.025})`);ctx.fillStyle=g;ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);}
+    if(this.effects&&this.flash>0){ctx.fillStyle=`rgba(255,229,160,${this.flash*.025})`;ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);}
+    if(this.effects&&this.vignette>0){const g=ctx.createRadialGradient(STAGE_WIDTH/2,STAGE_HEIGHT/2,180,STAGE_WIDTH/2,STAGE_HEIGHT/2,STAGE_WIDTH*.57);g.addColorStop(0,'#0000');g.addColorStop(1,`rgba(185,28,28,${this.vignette*.025})`);ctx.fillStyle=g;ctx.fillRect(0,0,STAGE_WIDTH,STAGE_HEIGHT);}
     if(this.combo>=2&&this.comboTime>0){
       ctx.textAlign='left';ctx.font='italic 1000 31px system-ui';ctx.lineWidth=5;ctx.strokeStyle='#111827';ctx.fillStyle='#facc15';const label=`${this.combo} HIT COMBO`;ctx.strokeText(label,40,150);ctx.fillText(label,40,150);
     }

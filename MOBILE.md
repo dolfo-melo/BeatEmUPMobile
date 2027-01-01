@@ -16,3 +16,10 @@ JDK 21, Android SDK 35 and build tools 35.0.0. `npm run android:apk` generates t
 
 ## Testing
 Use a real phone in landscape: hold movement and attack together, release either finger, test diagonal/dodge, switch orientation, suspend and return, pause/resume and confirm all five stages. The native build and device gestures must be validated on Android. No changes to background artwork in this patch.
+
+## v0.6 Alpha — dois modos independentes
+
+- Beat 'em Up: a demo clássica conserva as regras e sprites originais; Nova Demo usa os cinco atlas normalizados (protagonista, EnemieOne, EnemieTwo, BossOne, BossTwo), efeitos de combate e as cinco fases existentes. O final do tutorial oferece acesso direto à Nova Demo.
+- Luta Street Fight: escolha do jogador e rival (inclusive chefes), seis cenários existentes, dificuldade, tempo, melhor de 1/3/5 e efeitos gráficos. Todos os lutadores usam o mesmo conjunto de comandos, com parâmetros de velocidade/força distintos; ainda sem golpes exclusivos para cada um.
+- Animação visual amostrada a 24 Hz, mantendo a simulação de combate a 60 Hz. Atlas de 16 poses por personagem com movimento interpolado por transformação; não são 24 desenhos inéditos por segundo.
+- Prévia narrativa ao final do tutorial: aparição do Maromba junto aos quiosques. Diálogos provisórios para desenvolver o capítulo.

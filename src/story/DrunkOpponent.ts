@@ -6,6 +6,8 @@ import {EntityState} from '../types';
 export class DrunkOpponent extends Enemy{
   private opponent:Entity;
   public windup=0;
+  public pace=1;
+  public stagger=true;
   private recovery=25;
   private tempo=0;
   private attackIndex=0;
@@ -21,13 +23,13 @@ export class DrunkOpponent extends Enemy{
     if(Math.abs(dx)>4)this.facing=dx>0?1:-1;
     if(dist>63){
       this.setState(EntityState.WALKING);
-      const stagger=.78+.22*Math.sin(this.tempo*.15);
+      const stagger=this.stagger?.78+.22*Math.sin(this.tempo*.15):1;
       this.x+=dx/dist*this.speed*stagger*timeScale;
       this.y+=(dy/dist*this.speed*stagger+Math.sin(this.tempo*.21)*.44)*timeScale;
     }else{
       this.setState(EntityState.IDLE);
       if(this.recovery<=0){
-        this.windup=this.attackIndex%2===0?32:44;
+        this.windup=(this.attackIndex%2===0?32:44)/this.pace;
         this.setState(EntityState.WINDING_UP);
       }
     }
@@ -40,7 +42,7 @@ export class DrunkOpponent extends Enemy{
         const strong=this.attackIndex++%2===1;
         this.attackDamage=strong?7:4;
         this.setState(strong?EntityState.ATTACKING_STRAIGHT:EntityState.ATTACKING_JAB);
-        this.recovery=58;
+        this.recovery=58/this.pace;
       }else{Entity.prototype.update.call(this,timeScale);return;}
     }else if(this.state===EntityState.HIT||this.state===EntityState.DEAD){
       this.windup=0;this.recovery=Math.max(this.recovery,22);
