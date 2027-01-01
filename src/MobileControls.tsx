@@ -1,0 +1,50 @@
+import { useEffect, useRef, useState } from 'react';
+import type { PointerEvent } from 'react';
+import { joystickKeys, combinedKeys } from './game/touchInput';
+
+export default function MobileControls({onInput, enabled, specialUnlocked, specialCooldown}: {onInput: (keys: Set<string>) => void, enabled: boolean, specialUnlocked: boolean, specialCooldown: number}) {
+  const pointers = useRef(new Map<number, string[]>());
+  const stick = useRef<number | null>(null);
+  const [offset, setOffset] = useState({x:0,y:0});
+  const [active, setActive] = useState(new Set<string>());
+  const publish = () => {
+    const keys = combinedKeys(pointers.current);
+    setActive(keys);
+    onInput(keys);
+  };
+  useEffect(() => {
+    const reset = () => {
+      pointers.current.clear(); stick.current = null; setOffset({x:0,y:0});
+      setActive(new Set()); onInput(new Set());
+    };
+    if (!enabled) reset();
+    window.addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', reset);
+    return () => {
+      window.removeEventListener('blur', reset);
+      document.removeEventListener('visibilitychange', reset);
+      reset();
+    };
+  }, [enabled, onInput]);
+  const release = (e: PointerEvent<HTMLElement>) => {
+    pointers.current.delete(e.pointerId);
+    if (stick.current === e.pointerId) { stick.current = null; setOffset({x:0,y:0}); }
+    publish();
+  };
+  const move = (e: PointerEvent<HTMLElement>) => {
+    if (stick.current !== e.pointerId) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    let x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+    const limit=r.width*0.31, length=Math.hypot(x,y);
+    if(length>limit) {x*=limit/length;y*=limit/length;}
+    setOffset({x,y});
+    const keys = joystickKeys(x,y,limit);
+    pointers.current.set(e.pointerId, keys); publish();
+  };
+  return <div className="touch-controls" hidden={!enabled}>
+    <div className="joystick" role="group" aria-label="Joystick de movimento" onPointerDown={e=>{if(stick.current!==null)return;e.preventDefault();stick.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);move(e);}} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
+      <span className="stick" style={{transform:`translate(${offset.x}px,${offset.y}px)`}}/>
+    </div>
+    <div className="actions">{[['KeyJ','Jab'],['KeyK','Forte'],['KeyL','Esquiva'],['KeyE','Especial']].map(([key,label])=><button key={key} disabled={key==='KeyE'&&(!specialUnlocked||specialCooldown>0)} title={key==='KeyE'&&!specialUnlocked?'Especial desbloqueado na fase 3':label} className={active.has(key)?'pressed':''} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);pointers.current.set(e.pointerId,[key]);publish();}} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>)}</div>
+  </div>;
+}

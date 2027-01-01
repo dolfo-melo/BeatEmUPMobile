@@ -15,6 +15,21 @@ export class GameEngine {
   private player: Player;
   private enemies: Enemy[] = [];
   private keys: Set<string> = new Set();
+  private touchKeys = new Set<string>();
+  private touchTaps = new Set<string>();
+  private accumulator = 0;
+  private lastStats: GameStats | null = null;
+
+  public setTouchKeys(keys: Iterable<string>) {
+    const next = new Set(keys);
+    for (const action of ['KeyJ','KeyK','KeyL','KeyE']) {
+      if (next.has(action) && !this.touchKeys.has(action)) this.touchTaps.add(action);
+    }
+    this.touchKeys = next;
+  }
+  private clearInput = () => { this.keys.clear(); this.touchKeys.clear(); this.touchTaps.clear(); };
+  public pause() { if (!this.isPaused && !this.isGameOver && !this.isVictory) this.togglePause(); }
+  private onVisibility = () => { if (document.hidden) { this.clearInput(); this.pause(); this.accumulator = 0; } };
   private statsCallback: (stats: GameStats) => void;
   
   private chaos: number = 0;
@@ -93,11 +108,13 @@ export class GameEngine {
 
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('blur', this.clearInput);
+    document.addEventListener('visibilitychange', this.onVisibility);
     this.loop();
   }
 
   private handleKeyDown = (e: KeyboardEvent) => {
-    if (e.code === 'KeyP' || e.code === 'Escape') this.togglePause();
+    if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) this.togglePause(); return; }
     if (!this.isPaused) this.keys.add(e.code);
   };
 
@@ -106,6 +123,7 @@ export class GameEngine {
   public togglePause() {
     if (this.isGameOver || this.isVictory) return;
     this.isPaused = !this.isPaused;
+    this.clearInput();
     this.updateStats();
   }
 
@@ -202,7 +220,8 @@ export class GameEngine {
       return; 
     }
 
-    this.player.handleInput(this.keys, () => audioManager.playSFX(200, 'sawtooth', 0.5));
+    this.player.handleInput(new Set([...this.keys, ...this.touchKeys, ...this.touchTaps]), () => audioManager.playSFX(200, 'sawtooth', 0.5));
+    this.touchTaps.clear();
     // Player.handleInput doesn't take timeScale yet, but physics in Entity.update will handle it
 
     if (this.player.hp <= 0 && !this.deathFadeActive) {
@@ -547,24 +566,32 @@ export class GameEngine {
     if (this.lastFrameTime === 0) this.lastFrameTime = timestamp;
     const rawDelta = (timestamp - this.lastFrameTime) / (1000 / 60);
     // Clamp delta to prevent teleporting after tab switch or long pause
-    this.deltaTime = Math.min(rawDelta, 3);
+    this.accumulator += Math.max(0, Math.min(rawDelta, 3));
+    this.deltaTime = 1;
     this.lastFrameTime = timestamp;
 
-    this.update();
+    // Fixed 60 Hz simulation; render rate may vary with the device.
+    let steps = 0;
+    while (this.accumulator >= 1 && steps < 3) { this.update(); this.accumulator -= 1; steps++; }
     this.draw();
     this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
   }
 
   private updateStats() {
     const target = PHASE_TARGETS[this.phase - 1] || 99999;
-    this.statsCallback({
+    const next: GameStats = {
       hp: this.player.hp, maxHp: this.player.maxHp, chaos: this.chaos, multiplier: this.multiplier,
       phase: this.phase, streak: this.streak, targetChaos: target,
       specialCooldown: this.player.specialCooldownTimer / this.player.SPECIAL_COOLDOWN_MAX,
       specialUnlocked: this.player.specialUnlocked, isBossActive: this.bossSequenceActive,
       isVictory: this.isVictory, isVictoryTransition: this.victoryFadeActive, 
       isGameOver: this.isGameOver, isPaused: this.isPaused
-    });
+    };
+    const previous = this.lastStats;
+    if (!previous || (Object.keys(next) as (keyof GameStats)[]).some(key => next[key] !== previous[key])) {
+      this.lastStats = next;
+      this.statsCallback(next);
+    }
   }
 
   private checkCollision(r1: Rect, r2: Rect) {
@@ -575,6 +602,9 @@ export class GameEngine {
     this.isRunning = false;
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.clearInput);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.clearInput();
     cancelAnimationFrame(this.animationFrameId);
   }
 }
