@@ -31,3 +31,10 @@ Use a real phone in landscape: hold movement and attack together, release either
 - Motion Comic: faixas das colagens oficiais, avanço automático, manual, pausa e pular. Balões originais mantidos; sem dublagem. O quiosque revela rumores, não o chefe; a partida encerra o recorte jogável. As páginas posteriores do Caranguejão permanecem na biblioteca para não antecipar a revelação.
 - Arquivos de origem: 188084.webp (prólogo), 188109.webp (quiosque), 188106.webp (lendas), 188116.webp (partida), Passeio costeiro tropical ao entardecer.png e Vendedor de coco idoso.png (convertidos para WebP para mobile).
 - Demo clássica, Nova Demo e Street Fight permanecem independentes. Android necessita teste no aparelho real; Actions compila APK debug.
+
+### v0.7.1 Alpha — Travessia e Barra dos Mangues
+- Velocidade máxima de caminhada reduzida de 300 para 175 unidades/s, aceleração e frenagem suaves. Joystick da história só move horizontalmente; salto curto e deliberado pelo botão PULAR/Espaço. Bancos da orla decorativos; obstáculos baixos na travessia exigem saltos.
+- Fluxo: orla → travessia com três obstáculos → chegada ao cais → C01/C02 → passarela do mangue (quatro criaturas, JAB/FORTE/ESQUIVA e barra de vida) → C03 → F01. Não é a batalha final com o Caranguejão.
+- HQs ampliadas: câmera percorre cada quadro individual (3 segundos, com pausa, avanço, retorno e pular). As quatro páginas oficiais são usadas sem reescrever os balões.
+- Checkpoints anteriores continuam válidos; o antigo "departure" passa a abrir a travessia. Novos checkpoints: Barra, mangue, avistamento e conclusão.
+- Cenários de travessia e chegada usam fundos costeiros existentes; o mangue usa recorte sem chefe da HQ C03, passarela desenhada e criaturas menores derivadas do sprite existente. São artes provisórias de gameplay, não novas referências oficiais.

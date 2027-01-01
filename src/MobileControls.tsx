@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { joystickKeys, combinedKeys } from './game/touchInput';
 
-export default function MobileControls({onInput, enabled, specialUnlocked, specialCooldown, guard=false,exploration=false}: {exploration?:boolean;guard?:boolean;onInput: (keys: Set<string>) => void, enabled: boolean, specialUnlocked: boolean, specialCooldown: number}) {
+export default function MobileControls({onInput, enabled, specialUnlocked, specialCooldown, guard=false,exploration=false, mangue=false}: {exploration?:boolean;mangue?:boolean;guard?:boolean;onInput: (keys: Set<string>) => void, enabled: boolean, specialUnlocked: boolean, specialCooldown: number}) {
   const pointers = useRef(new Map<number, string[]>());
   const stick = useRef<number | null>(null);
   const [offset, setOffset] = useState({x:0,y:0});
@@ -38,13 +38,13 @@ export default function MobileControls({onInput, enabled, specialUnlocked, speci
     const limit=r.width*0.31, length=Math.hypot(x,y);
     if(length>limit) {x*=limit/length;y*=limit/length;}
     setOffset({x,y});
-    const keys = joystickKeys(x,y,limit);
+    const keys = joystickKeys(x,y,limit).filter(key=>!exploration||key==='KeyA'||key==='KeyD');
     pointers.current.set(e.pointerId, keys); publish();
   };
-  return <div className="touch-controls" hidden={!enabled}>
+  return <div className="touch-controls" data-exploration={exploration||undefined} hidden={!enabled}>
     <div className="joystick" role="group" aria-label="Joystick de movimento" onPointerDown={e=>{if(stick.current!==null)return;e.preventDefault();stick.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);move(e);}} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
       <span className="stick" style={{transform:`translate(${offset.x}px,${offset.y}px)`}}/>
     </div>
-    <div className="actions">{(exploration?[['KeyJ','PULAR'],['KeyK','AÇÃO']]:[['KeyJ','JAB'],['KeyK','FORTE'],['KeyL','ESQ.'],['KeyE',guard?'DEF.':'ESP.']]).map(([key,label])=><button key={key} data-action={key} aria-label={exploration?label:({'KeyJ':'Jab','KeyK':'Golpe forte','KeyL':'Esquiva','KeyE':guard?'Defesa':'Especial'} as Record<string,string>)[key]} disabled={key==='KeyE'&&!guard&&(!specialUnlocked||specialCooldown>0)} title={key==='KeyE'&&!guard&&!specialUnlocked?'Especial desbloqueado na fase 3':label} className={active.has(key)?'pressed':''} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);pointers.current.set(e.pointerId,[key]);publish();}} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>)}</div>
+    <div className="actions">{(mangue?[['KeyJ','JAB'],['KeyK','FORTE'],['KeyL','ESQ.'],['Space','PULAR']]:exploration?[['Space','PULAR'],['KeyE','AÇÃO']]:[['KeyJ','JAB'],['KeyK','FORTE'],['KeyL','ESQ.'],['KeyE',guard?'DEF.':'ESP.']]).map(([key,label])=><button key={key} data-action={key} aria-label={exploration||mangue?label:({'KeyJ':'Jab','KeyK':'Golpe forte','KeyL':'Esquiva','KeyE':guard?'Defesa':'Especial'} as Record<string,string>)[key]} disabled={key==='KeyE'&&!exploration&&!guard&&(!specialUnlocked||specialCooldown>0)} title={key==='KeyE'&&!exploration&&!guard&&!specialUnlocked?'Especial desbloqueado na fase 3':label} className={active.has(key)?'pressed':''} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);pointers.current.set(e.pointerId,[key]);publish();}} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>)}</div>
   </div>;
 }

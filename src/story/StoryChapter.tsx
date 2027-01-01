@@ -11,13 +11,13 @@ import MobileControls from '../MobileControls';
 import './story.css';
 import MotionComic from './MotionComic';
 import OrlaExploration from './OrlaExploration';
-import {readCheckpoint,saveCheckpoint} from './exploration';
+import {readCheckpoint,saveCheckpoint,chapterScene} from './exploration';
 import type {Checkpoint} from './exploration';
 
 const INITIAL:StoryStats={step:'move',hp:100,enemyHp:70,enemyMax:70,lost:false,paused:false};
 const INTRO='/story/chapter-1/intro.mp4';
 const WAVE_INITIAL:StoryStats={step:'reinforcements',hp:100,enemyHp:81,enemyMax:81,lost:false,paused:false,defeated:0,total:REINFORCEMENT_TOTAL,wave:1};
-type Scene='intro'|'tutorial'|'call'|'reinforcements'|'chapter'|'comic'|'explore'|'kiosk'|'departure'|'end';
+type Scene='intro'|'tutorial'|'call'|'reinforcements'|'chapter'|'comic'|'explore'|'kiosk'|'departure'|'travel'|'barra'|'myth'|'mangue'|'sighting'|'finale'|'end';
 interface Props{onMenu:()=>void;onNewDemo:()=>void;portrait:boolean;muted:boolean;volume:number;requestLandscape:()=>void}
 export default function StoryChapter({onMenu,onNewDemo,portrait,muted,volume,requestLandscape}:Props){
   useEffect(()=>{preloadStoryArt();audioManager.preloadSfx(STORY_SOUNDS);},[]);
@@ -81,13 +81,13 @@ export default function StoryChapter({onMenu,onNewDemo,portrait,muted,volume,req
         <div className="story-cinematic-title"><small>PRÓLOGO · TUTORIAL</small><strong>CONFUSÃO NA ORLA</strong><span>Aramar · Praça da orla</span></div>
         {!videoUnavailable&&!playingVideo&&<div className="story-video-play"><button className="primary" onClick={tryVideo}>{blocked?'TENTAR REPRODUZIR':'ASSISTIR INTRO'}</button></div>}
       </div>
-      <div className="story-intro-actions"><button onClick={onMenu}>MENU</button>{saved&&<button onClick={()=>{video.current?.pause();setCheckpoint(saved);setScene(saved==='departure'?'end':'explore');}}>CONTINUAR HISTÓRIA</button>}<button className="primary" onClick={()=>{audioManager.unlock(ThemeType.PHASE_1);startTutorial();}}>PULAR ▶</button></div>
-    </>:scene==='call'||scene==='chapter'?<StoryCinematic key={scene} kind={scene} portrait={portrait} onDone={scene==='call'?startWave:finishChapter} onMenu={onMenu}/>:scene==='comic'||scene==='kiosk'||scene==='departure'?<MotionComic key={scene} kind={scene==='comic'?'prologue':scene} portrait={portrait} onMenu={onMenu} onDone={()=>{if(scene==='comic'){reach('orla');setScene('explore');}else if(scene==='kiosk'){reach('kiosk');setScene('explore');}else{reach('departure');setScene('end');}}}/>:scene==='explore'?<OrlaExploration checkpoint={checkpoint} portrait={portrait} onMenu={onMenu} onKiosk={()=>setScene('kiosk')} onDeparture={()=>setScene('departure')}/>:scene==='end'?<>
+      <div className="story-intro-actions"><button onClick={onMenu}>MENU</button>{saved&&<button onClick={()=>{video.current?.pause();setCheckpoint(saved);setScene(chapterScene(saved));}}>CONTINUAR HISTÓRIA</button>}<button className="primary" onClick={()=>{audioManager.unlock(ThemeType.PHASE_1);startTutorial();}}>PULAR ▶</button></div>
+    </>:scene==='call'||scene==='chapter'?<StoryCinematic key={scene} kind={scene} portrait={portrait} onDone={scene==='call'?startWave:finishChapter} onMenu={onMenu}/>:scene==='comic'||scene==='kiosk'||scene==='departure'||scene==='myth'||scene==='sighting'||scene==='finale'?<MotionComic key={scene} kind={scene==='comic'?'prologue':scene} portrait={portrait} onMenu={onMenu} onDone={()=>{if(scene==='comic'){reach('orla');setScene('explore');}else if(scene==='kiosk'){reach('kiosk');setScene('explore');}else if(scene==='departure'){reach('departure');setScene('travel');}else if(scene==='myth'){reach('mangue');setScene('mangue');}else if(scene==='sighting'){setScene('finale');}else{reach('complete');setScene('end');}}}/>:scene==='explore'||scene==='travel'||scene==='barra'||scene==='mangue'?<OrlaExploration key={scene} stage={scene==='explore'?'orla':scene} checkpoint={checkpoint} portrait={portrait} onMenu={onMenu} onKiosk={()=>setScene('kiosk')} onDeparture={()=>{if(scene==='explore')setScene('departure');else if(scene==='travel'){reach('barra');setScene('barra');}else if(scene==='barra')setScene('myth');else{reach('sighting');setScene('sighting');}}}/>:scene==='end'?<>
       <div className="arena-backdrop" style={{backgroundImage:`url('${STORY_BACKGROUND}')`}}/>
       <div className="game-overlay story-result"><section>
-        <h2>RUMO À BARRA DOS MANGUES</h2><p>{REINFORCEMENT_TOTAL} DE {REINFORCEMENT_TOTAL} REFORÇOS DERROTADOS</p>
-        <p>Capítulo 1 · Confusão na Orla</p><p>O senhor revelou as lendas do mangue. Maromba ainda está à solta.</p>
-        <p>Checkpoint salvo. A exploração do mangue e a revelação do Caranguejão ficam para o próximo capítulo.</p><button className="primary" onClick={onNewDemo}>JOGAR NOVA DEMO</button><button onClick={onMenu}>MENU PRINCIPAL</button><button onClick={()=>{reach('kiosk');setScene('explore');}}>VOLTAR À ORLA</button><button onClick={replay}>REPETIR TUTORIAL</button>
+        <h2>O MISTÉRIO DO MANGUE</h2><p>{REINFORCEMENT_TOTAL} DE {REINFORCEMENT_TOTAL} REFORÇOS DERROTADOS</p>
+        <p>Capítulo 1 · Confusão na Orla</p><p>Os pescadores não estavam inventando. Algo se aproxima de Aramar.</p>
+        <p>Checkpoint salvo. Continuação no próximo capítulo.</p><button className="primary" onClick={onNewDemo}>JOGAR NOVA DEMO</button><button onClick={onMenu}>MENU PRINCIPAL</button><button onClick={()=>{reach('departure');setScene('travel');}}>REFAZER TRAVESSIA</button><button onClick={replay}>REPETIR TUTORIAL</button>
       </section></div>
     </>:<>
       <div className="arena-backdrop"  style={{backgroundImage:`url('${STORY_BACKGROUND}'), url('${STORY_FALLBACK}')`}}/>
