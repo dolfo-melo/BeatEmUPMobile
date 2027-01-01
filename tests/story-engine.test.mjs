@@ -43,3 +43,38 @@ test('a player can finish the independent tutorial with actual input, collision 
     assert.equal(state.step,'complete');assert.equal(state.enemyHp,0);assert.equal(state.lost,false);
   }finally{engine.cleanup();}
 });
+
+test('reinforcement checkpoint completes only after six enemies in two groups',async()=>{
+  const bundled=await build({entryPoints:['src/story/StoryEngine.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+  const {StoryEngine,REINFORCEMENT_TOTAL}=await import('data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].text).toString('base64'));
+  globalThis.window={addEventListener(){},removeEventListener(){}};
+  globalThis.document={addEventListener(){},removeEventListener(){},hidden:false};
+  globalThis.Image=class{set src(v){this._src=v;}};
+  globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};
+  let state,highestActive=0;
+  const engine=new StoryEngine({getContext:()=>({})},s=>state=s,'reinforcements');
+  try{
+    assert.equal(state.step,'reinforcements');assert.equal(state.defeated,0);assert.equal(state.hp,100);
+    engine.pause();for(let i=0;i<30;i++)engine.update();assert.equal(state.defeated,0);assert.equal(state.paused,true);engine.togglePause();
+    let seenSecond=false;
+    for(let frame=0;frame<16000&&state.step!=='complete'&&!state.lost;frame++){
+      const living=engine.waveEnemies.filter(e=>e.hp>0);
+      highestActive=Math.max(highestActive,living.length);
+      if(state.wave===2){seenSecond=true;assert.ok(state.defeated>=3);}
+      const player=engine.player;
+      const nearest=living.sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
+      let keys=[];
+      if(nearest){
+        const dx=nearest.x-player.x,dy=nearest.y-player.y;
+        if(Math.abs(dy)>18)keys.push(dy>0?'KeyS':'KeyW');
+        if(Math.abs(dx)>48)keys.push(dx>0?'KeyD':'KeyA');
+        else if(Math.abs(dx)>3&&player.facing!==(dx>0?1:-1))keys.push(dx>0?'KeyD':'KeyA');
+        else if(Math.abs(dy)<=18)keys.push('KeyK');
+      }
+      engine.setTouchKeys(new Set(keys));engine.update();
+      if(state.defeated<REINFORCEMENT_TOTAL)assert.notEqual(state.step,'complete');
+    }
+    assert.equal(state.defeated,REINFORCEMENT_TOTAL);assert.equal(state.step,'complete');assert.equal(state.lost,false);
+    assert.equal(highestActive,3);assert.ok(seenSecond);
+  }finally{engine.cleanup();}
+});
