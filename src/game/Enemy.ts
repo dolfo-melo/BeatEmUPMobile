@@ -1,3 +1,4 @@
+import { STAGE_WIDTH, ACTOR_MARGIN, SPAWN_MARGIN, FLOOR_TOP, FLOOR_BOTTOM } from './viewport';
 
 import { Entity } from './Entity';
 import { EntityState, Rect } from '../types';
@@ -192,7 +193,7 @@ export class Enemy extends Entity {
       this.spriteScale = 1.2;
 
       this.spriteManager.register('enemieOne_running', {
-        path: '/sprite/enemieOne/enemieOneRunning.png',
+        path: '/sprite/enemieOne/EnemieOneRunning.png',
         frameCount: 20,
         columns: 20,
         rows: 1,
@@ -216,7 +217,7 @@ export class Enemy extends Entity {
         offsetY: 0,
       });
       this.spriteManager.register('enemieOne_death', {
-        path: '/sprite/enemieOne/enemieOneDeath.png',
+        path: '/sprite/enemieOne/EnemieOneDeath.png',
         frameCount: 20,
         columns: 20,
         rows: 1,
@@ -397,14 +398,14 @@ export class Enemy extends Entity {
     // Progressive World Boundary Clamping
     // We allow them to exist slightly off-screen for spawning, but keep them 
     // strictly bounded once they enter the play area.
-    if (this.x > 0 && this.x < 800) {
-      this.x = Math.max(20, Math.min(780, this.x));
+    if (this.x > 0 && this.x < STAGE_WIDTH) {
+      this.x = Math.max(ACTOR_MARGIN, Math.min(STAGE_WIDTH - ACTOR_MARGIN, this.x));
     } else {
       // Soft limits to prevent them from wandering too far even when off-screen
-      if (this.x < -150) this.x = -150;
-      if (this.x > 950) this.x = 950;
+      if (this.x < -SPAWN_MARGIN) this.x = -SPAWN_MARGIN;
+      if (this.x > STAGE_WIDTH + SPAWN_MARGIN) this.x = STAGE_WIDTH + SPAWN_MARGIN;
     }
-    this.y = Math.max(250, Math.min(580, this.y));
+    this.y = Math.max(FLOOR_TOP, Math.min(FLOOR_BOTTOM, this.y));
   }
 
   /**

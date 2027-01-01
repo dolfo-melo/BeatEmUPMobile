@@ -1,3 +1,4 @@
+import { STAGE_WIDTH, STAGE_HEIGHT, ACTOR_MARGIN, SPAWN_MARGIN, FLOOR_TOP, FLOOR_BOTTOM, coverCrop } from './viewport';
 
 import { Player } from './Player';
 import { Enemy } from './Enemy';
@@ -88,11 +89,11 @@ export class GameEngine {
 
     // Preload phase background images
     const bgPaths: [number, string][] = [
-      [1, '/background/phaseOneBackground.png'],
-      [2, '/background/PhaseTwoBackground.png'],
-      [3, '/background/PhaseThreeBackground.png'],
-      [4, '/background/phaseFourBackground.png'],
-      [5, '/background/phaseFiveBackground.png'],
+      [1, '/background/mobile/phase-1.webp'],
+      [2, '/background/mobile/phase-2.webp'],
+      [3, '/background/mobile/phase-3.webp'],
+      [4, '/background/mobile/phase-4.webp'],
+      [5, '/background/mobile/phase-5.webp'],
     ];
     bgPaths.forEach(([phase, path]) => {
       const img = new Image();
@@ -102,7 +103,7 @@ export class GameEngine {
 
     // Setup decorative background elements
     for(let i=0; i<10; i++) {
-        this.clouds.push({ x: Math.random() * 800, y: 30 + Math.random() * 120, s: 0.1 + Math.random() * 0.4 });
+        this.clouds.push({ x: Math.random() * STAGE_WIDTH, y: 30 + Math.random() * 120, s: 0.1 + Math.random() * 0.4 });
         this.palms.push({ x: i * 120 + Math.random() * 60, scale: 0.8 + Math.random() * 0.4 });
     }
 
@@ -251,9 +252,9 @@ export class GameEngine {
         }
     }
 
-    // Ground Boundaries (800x600 coordinate space)
-    this.player.x = Math.max(20, Math.min(this.isTransitioning ? 850 : 780, this.player.x));
-    this.player.y = Math.max(250, Math.min(580, this.player.y));
+    // Ground boundaries in the shared widescreen coordinate space
+    this.player.x = Math.max(ACTOR_MARGIN, Math.min(this.isTransitioning ? STAGE_WIDTH + 50 : STAGE_WIDTH - ACTOR_MARGIN, this.player.x));
+    this.player.y = Math.max(FLOOR_TOP, Math.min(FLOOR_BOTTOM, this.player.y));
     this.player.update(this.timeScale * this.deltaTime);
 
     // Player Combat Collision (Normal Attacks)
@@ -350,7 +351,7 @@ export class GameEngine {
   }
 
   private spawnReplacement() {
-      const side = Math.random() > 0.5 ? -150 : 950;
+      const side = Math.random() > 0.5 ? -SPAWN_MARGIN : STAGE_WIDTH + SPAWN_MARGIN;
       
       // Determine enemy type variety
       // EnemieTwo (Purple) starts appearing from Phase 4 alongside EnemieOne
@@ -364,7 +365,7 @@ export class GameEngine {
           damage: isEnemieTwo ? 8 : 6
       };
 
-      const enemy = new Enemy(side, 250 + Math.random() * 330, config.color, false, config.hp, config.scale);
+      const enemy = new Enemy(side, FLOOR_TOP + Math.random() * (FLOOR_BOTTOM - FLOOR_TOP), config.color, false, config.hp, config.scale);
       enemy.attackDamage = config.damage;
       enemy.setTarget(this.player);
       this.enemies.push(enemy);
@@ -375,30 +376,30 @@ export class GameEngine {
    * Summary: Clears the canvas and draws the layers (Sky -> Ground -> Entities -> HUD Hints).
    */
   private draw() {
-    this.ctx.clearRect(0, 0, 800, 600);
+    this.ctx.clearRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
     
     // Background Layer: Phase-specific image (with gradient fallback)
     const bgImg = this.backgroundImages.get(this.phase);
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-      this.ctx.drawImage(bgImg, 0, 0, 800, 600);
+      const crop = coverCrop(bgImg.naturalWidth, bgImg.naturalHeight);
+      this.ctx.drawImage(bgImg, crop.x, crop.y, crop.w, crop.h, 0, 0, STAGE_WIDTH, STAGE_HEIGHT);
     } else {
-      const skyGrad = this.ctx.createLinearGradient(0, 0, 0, 250);
+      const skyGrad = this.ctx.createLinearGradient(0, 0, 0, FLOOR_TOP);
       skyGrad.addColorStop(0, this.phase >= 4 ? '#020617' : '#0369a1');
       skyGrad.addColorStop(1, this.phase >= 4 ? '#1e1b4b' : '#38bdf8');
       this.ctx.fillStyle = skyGrad;
-      this.ctx.fillRect(0, 0, 800, 250);
+      this.ctx.fillRect(0, 0, STAGE_WIDTH, FLOOR_TOP);
       this.ctx.fillStyle = this.phase >= 4 ? '#1e293b' : '#fde68a';
-      this.ctx.fillRect(0, 250, 800, 350);
-    }
-    
-    // Environmental Decor
-    this.ctx.fillStyle = 'rgba(255,255,255,0.1)';
-    this.clouds.forEach(c => {
+      this.ctx.fillRect(0, FLOOR_TOP, STAGE_WIDTH, STAGE_HEIGHT - FLOOR_TOP);
+      // Environmental Decor (only on procedural fallback)
+      this.ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      this.clouds.forEach(c => {
         this.ctx.beginPath();
         this.ctx.ellipse(c.x, c.y, 60, 25, 0, 0, Math.PI * 2);
         this.ctx.fill();
-        c.x = (c.x + c.s) % 850;
-    });
+        c.x = (c.x + c.s) % (STAGE_WIDTH + 50);
+      });
+    }
 
     // Draw all entities sorted by Y coordinate for depth (Z-ordering)
     const ents = [this.player, ...this.enemies].sort((a,b) => a.y - b.y);
@@ -413,16 +414,16 @@ export class GameEngine {
 
         this.ctx.save();
         this.ctx.textAlign = 'center';
-        this.ctx.font = `bold ${fontSize}px "Press Start 2P"`;
+        this.ctx.font = `bold ${fontSize}px "Press Start 2P", monospace`;
 
         // Flashing text color
         this.ctx.fillStyle = flash ? '#ff3333' : '#ffffff';
-        this.ctx.fillText('GO!', 700, 395);
+        this.ctx.fillText('GO!', STAGE_WIDTH - 100, 395);
 
         // Blinking arrow
         if (Math.sin(t / 300) > 0) {
-            this.ctx.font = `bold ${fontSize}px "Press Start 2P"`;
-            this.ctx.fillText('>>>', 700, 430);
+            this.ctx.font = `bold ${fontSize}px "Press Start 2P", monospace`;
+            this.ctx.fillText('>>>', STAGE_WIDTH - 100, 430);
         }
 
         this.ctx.restore();
@@ -436,14 +437,14 @@ export class GameEngine {
 
       // Red tint layer
       this.ctx.fillStyle = `rgba(127, 10, 10, ${easedProgress * 0.7})`;
-      this.ctx.fillRect(0, 0, 800, 600);
+      this.ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
 
       // Dark vignette from edges
-      const vignetteGrad = this.ctx.createRadialGradient(400, 300, 50, 400, 300, 450);
+      const vignetteGrad = this.ctx.createRadialGradient(STAGE_WIDTH/2, STAGE_HEIGHT/2, 50, STAGE_WIDTH/2, STAGE_HEIGHT/2, Math.hypot(STAGE_WIDTH, STAGE_HEIGHT)/2);
       vignetteGrad.addColorStop(0, `rgba(0, 0, 0, 0)`);
       vignetteGrad.addColorStop(1, `rgba(0, 0, 0, ${easedProgress * 0.9})`);
       this.ctx.fillStyle = vignetteGrad;
-      this.ctx.fillRect(0, 0, 800, 600);
+      this.ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
 
       // Subtle screen shake during early frames
       if (progress < 0.3) {
@@ -464,14 +465,14 @@ export class GameEngine {
 
       // Golden tint layer
       this.ctx.fillStyle = `rgba(255, 215, 0, ${easedProgress * 0.4})`;
-      this.ctx.fillRect(0, 0, 800, 600);
+      this.ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
 
       // Bright white/gold vignette from center
-      const victoryGrad = this.ctx.createRadialGradient(400, 300, 0, 400, 300, 600);
+      const victoryGrad = this.ctx.createRadialGradient(STAGE_WIDTH/2, STAGE_HEIGHT/2, 0, STAGE_WIDTH/2, STAGE_HEIGHT/2, Math.hypot(STAGE_WIDTH, STAGE_HEIGHT)/2);
       victoryGrad.addColorStop(0, `rgba(255, 255, 255, ${easedProgress * 0.2})`);
       victoryGrad.addColorStop(1, `rgba(255, 215, 0, ${easedProgress * 0.6})`);
       this.ctx.fillStyle = victoryGrad;
-      this.ctx.fillRect(0, 0, 800, 600);
+      this.ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
     }
 
     // ── TRANSITION OVERLAYS ──
@@ -494,7 +495,7 @@ export class GameEngine {
         }
 
         this.ctx.fillStyle = `rgba(0, 0, 0, ${bgOpacity * finalFade})`;
-        this.ctx.fillRect(0, 0, 800, 600);
+        this.ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
         
         // Sequential Timing Calculations
         // Line 1: Fades in early (0-1.5s -> 420-330)
@@ -516,14 +517,14 @@ export class GameEngine {
         }
 
         this.ctx.save();
-        this.ctx.translate(400 + sx, 300 + sy);
+        this.ctx.translate(STAGE_WIDTH/2 + sx, STAGE_HEIGHT/2 + sy);
         const pulse = 1 + Math.sin(Date.now() / 150) * 0.05;
         this.ctx.scale(pulse, pulse);
 
         // Line 1: Once upon a time... (Fades in early, fades out with finalFade)
         this.ctx.globalAlpha = op1 * finalFade;
         this.ctx.fillStyle = '#facc15';
-        this.ctx.font = 'bold 28px "Press Start 2P"'; // INCREASED FONT SIZE
+        this.ctx.font = 'bold 28px "Press Start 2P", monospace'; // INCREASED FONT SIZE
         this.ctx.textAlign = 'center';
         this.ctx.shadowColor = 'rgba(0,0,0,0.5)';
         this.ctx.shadowBlur = 10;
@@ -531,7 +532,7 @@ export class GameEngine {
         
         // Line 2: IN SIRIGABA BEACH (Fades in middle, fades out with finalFade)
         this.ctx.globalAlpha = op2 * finalFade;
-        this.ctx.font = 'bold 34px "Press Start 2P"'; // INCREASED FONT SIZE for impact
+        this.ctx.font = 'bold 34px "Press Start 2P", monospace'; // INCREASED FONT SIZE for impact
         this.ctx.fillStyle = '#ffffff'; 
         this.ctx.shadowColor = op2 > 0.8 ? 'rgba(255, 255, 255, 0.6)' : 'transparent';
         this.ctx.shadowBlur = 20;
@@ -544,17 +545,17 @@ export class GameEngine {
     if (this.bossIntroTimer > 0) {
         const flash = Math.floor(Date.now() / 100) % 2 === 0;
         this.ctx.fillStyle = flash ? 'rgba(220, 38, 38, 0.3)' : 'rgba(0, 0, 0, 0.5)';
-        this.ctx.fillRect(0, 0, 800, 600);
+        this.ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
         
         this.ctx.save();
         this.ctx.textAlign = 'center';
         this.ctx.fillStyle = '#ffffff';
-        this.ctx.font = 'bold 40px "Press Start 2P"';
-        this.ctx.fillText('WARNING!', 400, 280);
+        this.ctx.font = 'bold 40px "Press Start 2P", monospace';
+        this.ctx.fillText('WARNING!', STAGE_WIDTH/2, STAGE_HEIGHT/2 - 20);
         
-        this.ctx.font = 'bold 20px "Press Start 2P"';
+        this.ctx.font = 'bold 20px "Press Start 2P", monospace';
         this.ctx.fillStyle = '#f87171';
-        this.ctx.fillText('BOSS APPROACHING', 400, 330);
+        this.ctx.fillText('BOSS APPROACHING', STAGE_WIDTH/2, STAGE_HEIGHT/2 + 30);
         this.ctx.restore();
     }
   }
