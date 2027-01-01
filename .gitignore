@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Native project is generated reproducibly by scripts/setup-android.mjs
+/android/
