@@ -199,7 +199,7 @@ export class StoryEngine {
     [this.player,...(this.encounter==='reinforcements'?this.waveEnemies:[this.enemy])].sort((a,b)=>a.y-b.y).forEach(e=>{
       if(e===this.player)drawStoryFighter(ctx,e,'hero',true);
       else if(e===this.enemy)drawStoryFighter(ctx,e,'drunk');
-      else e.draw(ctx);
+      else drawStoryFighter(ctx,e,this.waveEnemies.indexOf(e as Enemy)%2===0?'drunk':'rival',true);
     });
     if((this.step==='dodge'||this.enemy.state===EntityState.WINDING_UP)&&!this.paused&&this.encounter==='guided'){
       ctx.save();ctx.font='italic 900 21px system-ui';ctx.textAlign='center';ctx.strokeStyle='#0f172a';ctx.lineWidth=5;

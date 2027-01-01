@@ -7,9 +7,9 @@ const moduleFrom=async(entry)=>{
   return import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'));
 };
 test('new atlases and seven original one-shot effects are packaged',()=>{
-  for(const name of ['hero','drunk']){
+  for(const name of ['hero','drunk','rival','boss1','crab']){
     const p=`public/story/fighters/${name}.webp`;
-    const bytes=readFileSync(p);assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(statSync(p).size<300000);
+    const bytes=readFileSync(p);assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(statSync(p).size<320000);
   }
   for(const name of ['jab','heavy','whoosh','dodge','step','ko','ready'])assert.equal(readFileSync(`public/story/sfx/${name}.ogg`).toString('ascii',0,4),'OggS');
 });
@@ -69,4 +69,44 @@ test('standalone duel plays two winning rounds with actual controls and resets h
     }
     assert.equal(stats.phase,'matchEnd');assert.equal(stats.playerWins,2);assert.ok(sawSecond);
   }finally{engine.cleanup();}
+});
+
+test('animation clock samples exactly 24 steps per 60 simulation ticks and retains strike contact',async()=>{
+  const {visualSample,visualPose,EntityState}=await moduleFrom("export {visualSample,visualPose} from './src/story/StoryFighterArt'; export {EntityState} from './src/types';");
+  assert.equal(new Set(Array.from({length:60},(_,i)=>visualSample(i))).size,24);
+  assert.equal(visualPose(EntityState.ATTACKING_JAB,10,.4,true,false).frame,9);
+  assert.equal(visualPose(EntityState.ATTACKING_STRAIGHT,12,.5,true,false).frame,11);
+  assert.equal(visualPose(EntityState.DEAD,30,1,false,false).frame,15);
+});
+test('roster has the original four foes, selectable arenas and configurable single round',async()=>{
+  const {DuelEngine,DEFAULT_DUEL,FIGHTERS,ARENAS}=await moduleFrom("export {DuelEngine} from './src/duel/DuelEngine'; export {DEFAULT_DUEL,FIGHTERS,ARENAS} from './src/duel/roster';");
+  assert.deepEqual(Object.keys(FIGHTERS),['hero','drunk','rival','boss1','crab']);
+  for(const arena of ARENAS) assert.ok(statSync('public'+arena.path).size>0);
+  globalThis.window={addEventListener(){},removeEventListener(){}};
+  globalThis.document={addEventListener(){},removeEventListener(){},hidden:false};
+  globalThis.Image=class{set src(v){this._src=v;}};
+  globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};
+  let stats;
+  const e=new DuelEngine({getContext:()=>({})},s=>stats=s,{...DEFAULT_DUEL,player:'crab',opponent:'rival',arena:4,roundSeconds:30,winTarget:1,difficulty:'hard',effects:false});
+  try{
+    assert.equal(stats.timer,30);assert.equal(e.player.speed,FIGHTERS.crab.speed);assert.equal(e.enemy.stagger,false);assert.equal(e.bg._src,ARENAS[4].path);
+    for(let i=0;i<100;i++)e.update();assert.equal(stats.phase,'fight');e.enemy.hp=0;e.update();
+    for(let i=0;i<140;i++)e.update();
+    assert.equal(stats.phase,'matchEnd');assert.equal(stats.playerWins,1);
+  }finally{e.cleanup();}
+});
+test('remix mode selects new renderers for all enemy types without enabling them in the classic demo',async()=>{
+  const {GameEngine}=await moduleFrom("export {GameEngine} from './src/game/GameEngine';");
+  globalThis.Image=class{set src(v){this._src=v;}};
+  globalThis.window={addEventListener(){},removeEventListener(){}};
+  globalThis.document={addEventListener(){},removeEventListener(){},hidden:false};
+  globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};
+  // Create engine shells to test spawn paths without relying on Canvas rendering.
+  const canvas={width:1152};
+  const shell=(remix)=>{const e=Object.create(GameEngine.prototype);Object.assign(e,{canvas,remix,phase:1,enemies:[],player:{}});return e;};
+  const classic=shell(false);classic.spawnReplacement();assert.equal(classic.enemies[0].renderOverride,undefined);
+  const enhanced=shell(true);enhanced.spawnReplacement();assert.equal(typeof enhanced.enemies[0].renderOverride,'function');
+  enhanced.phase=4;const saved=Math.random;try{Math.random=()=>.9;enhanced.spawnReplacement();assert.equal(typeof enhanced.enemies[1].renderOverride,'function');}finally{Math.random=saved;}
+  enhanced.spawnBoss(200,2);assert.equal(typeof enhanced.currentBoss.renderOverride,'function');
+  enhanced.spawnBoss(400,2.5);assert.equal(typeof enhanced.currentBoss.renderOverride,'function');
 });

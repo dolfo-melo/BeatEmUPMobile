@@ -1,11 +1,12 @@
 import {Entity} from '../game/Entity';
 import {EntityState} from '../types';
 
-type Fighter='hero'|'drunk';
+import {FIGHTER_IDS,FIGHTERS} from '../duel/roster';
+import type {FighterId as Fighter} from '../duel/roster';
 const SIZE=256;
 const sheets=new Map<Fighter,HTMLImageElement>();
 export function preloadStoryArt(){
-  for(const kind of ['hero','drunk'] as const){
+  for(const kind of FIGHTER_IDS){
     if(sheets.has(kind))continue;
     const image=new Image();image.src=`/story/fighters/${kind}.webp`;sheets.set(kind,image);
   }
@@ -23,22 +24,40 @@ export function storyFrame(state:EntityState,frame:number,running=false){
     default:return 0;
   }
 }
-// Only story rendering uses this atlas. It never changes legacy animation timing or hitboxes.
-export function drawStoryFighter(ctx:CanvasRenderingContext2D,entity:Entity,kind:Fighter,running=false,showHealth=true){
+// Sample visual motion at 24 Hz; collision and input remain on the 60 Hz simulation.
+export const VISUAL_FPS=24;
+export const visualSample=(ticks:number)=>Math.floor(ticks*VISUAL_FPS/60)*60/VISUAL_FPS;
+export function visualPose(state:EntityState,ticks:number,progress:number,active:boolean,running:boolean){
+  const t=visualSample(ticks);
+  const phase=t/(running?28:42)*Math.PI*2;
+  let frame=0,lean=0,bob=0,squash=1;
+  switch(state){
+    case EntityState.IDLE:frame=Math.floor(t/30)%2;bob=Math.sin(t/60*Math.PI*2)*.9;squash=1+Math.sin(t/60*Math.PI*2)*.009;break;
+    case EntityState.WALKING:frame=running?4+Math.floor(t/7.5)%4:[2,3,2,3][Math.floor(t/10)%4];bob=-Math.abs(Math.sin(phase))*2.1;lean=running?.018:0;break;
+    case EntityState.ATTACKING_JAB:frame=active?9:progress<.76?8:0;lean=active?.035:0;break;
+    case EntityState.ATTACKING_STRAIGHT:frame=active?11:progress<.78?10:0;lean=active?.04:0;break;
+    case EntityState.DODGING:frame=progress<.45?12:13;lean=-.035;break;
+    case EntityState.HIT:frame=14;lean=Math.sin(t*.8)*.018;break;
+    case EntityState.DEAD:frame=t<7.5?14:15;break;
+    case EntityState.WINDING_UP:frame=10;lean=-.035;break;
+  }
+  return {frame,lean,bob,squash};
+}
+export function drawStoryFighter(ctx:CanvasRenderingContext2D,entity:Entity,kind:Fighter,running=false,showHealth=true,fallback=true):boolean{
   const sheet=sheets.get(kind);
-  if(!sheet?.complete||!sheet.naturalWidth){entity.draw(ctx);return;}
-  const frame=storyFrame(entity.state,entity.currentFrame,running);
-  const size=(kind==='hero'?202:198)*entity.scale;
+  if(!sheet?.complete||!sheet.naturalWidth){if(fallback)entity.draw(ctx);return false;}
+  const {frame,bob,lean,squash}=visualPose(entity.state,entity.visualTime,entity.visualProgress,!!entity.getAttackHitbox(),running);
+  const size=FIGHTERS[kind].size*Math.min(entity.scale,kind==='crab'||kind==='boss1'?1.5:1.65);
   ctx.save();ctx.translate(entity.x,entity.y);
-  // Contact shadow is independent of sprite cel, so every pose stays grounded.
   ctx.fillStyle='rgba(22,17,14,.30)';ctx.beginPath();ctx.ellipse(0,1,32*entity.scale,8*entity.scale,0,0,Math.PI*2);ctx.fill();
-  ctx.scale(entity.facing,1);
-  if(entity.state===EntityState.HIT)ctx.translate(Math.sin(entity.currentFrame*2)*2,0);
+  ctx.scale(entity.facing,1);ctx.translate(0,bob*entity.scale);ctx.rotate(lean);ctx.scale(1,squash);
   if(entity.state===EntityState.DODGING)ctx.globalAlpha=.82;
   ctx.drawImage(sheet,(frame%4)*SIZE,Math.floor(frame/4)*SIZE,SIZE,SIZE,-size/2,-size*244/256,size,size);
   ctx.restore();
-  if(showHealth&&entity.hp<entity.maxHp&&entity.hp>0&&kind==='drunk'){
-    ctx.fillStyle='#0f172acc';ctx.fillRect(entity.x-29,entity.y-181,58,6);
-    ctx.fillStyle='#fb7185';ctx.fillRect(entity.x-29,entity.y-181,58*entity.hp/entity.maxHp,6);
+  if(showHealth&&entity.hp<entity.maxHp&&entity.hp>0&&kind!=='hero'){
+    const y=entity.y-size*.91,w=Math.min(105,58*entity.scale);
+    ctx.fillStyle='#0f172acc';ctx.fillRect(entity.x-w/2,y,w,6);
+    ctx.fillStyle='#fb7185';ctx.fillRect(entity.x-w/2,y,w*entity.hp/entity.maxHp,6);
   }
+  return true;
 }

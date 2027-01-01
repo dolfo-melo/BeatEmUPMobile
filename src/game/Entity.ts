@@ -55,6 +55,12 @@ export class Entity {
   
   currentFrame: number = 0;
   animationTick: number = 0;
+  visualTime = 0;
+  renderOverride?: (ctx:CanvasRenderingContext2D)=>boolean;
+  get visualProgress(){
+    const config=ANIMATION_DATA[this.state], mapping=this.spriteStateMap.get(this.state);
+    return Math.min(1,(this.currentFrame+this.animationTick/(mapping?.speed??config.speed))/(mapping?.frameCount??config.frames));
+  }
 
   /** Optional sprite manager for sprite-based rendering */
   protected spriteManager: SpriteManager | null = null;
@@ -126,6 +132,7 @@ export class Entity {
     this.state = newState;
     this.currentFrame = 0;
     this.animationTick = 0;
+    this.visualTime = 0;
   }
 
   /**
@@ -156,6 +163,7 @@ export class Entity {
    * @param timeScale - Global time multiplier for slow-motion effects.
    */
   update(timeScale: number = 1.0) {
+    this.visualTime += timeScale;
     if (this.invincibleTimer > 0) this.invincibleTimer -= timeScale;
     
     // Simple friction-based physics
@@ -206,6 +214,7 @@ export class Entity {
    * if no sprite is available for the current state.
    */
   draw(ctx: CanvasRenderingContext2D) {
+    if(this.renderOverride?.(ctx))return;
     // Attempt sprite rendering
     if (this.spriteManager) {
       const mapping = this.spriteStateMap.get(this.state);
