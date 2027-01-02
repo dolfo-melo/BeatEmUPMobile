@@ -1,0 +1,92 @@
+/* Costa de Aramar arcade identity. The canvas remains 16:9, HUD follows its width. */
+:root{--arcade-ink:#130f1a;--arcade-paper:#fff5dd;--arcade-gold:#ffce56;--arcade-orange:#fa7b35;--arcade-blue:#58e1e2;--arcade-cut:#3a2c3d}
+.menu-screen{background:linear-gradient(100deg,#100c18dc 8%,#19111dc9 47%,#301c26a8 100%),url('/background/aramar/orla-aramar.webp') center/cover;}
+.menu-panel.mode-panel{width:min(1080px,100%);grid-template-columns:minmax(142px,.83fr) minmax(0,1.45fr);gap:clamp(8px,2.4vw,26px);padding:clamp(8px,2.7dvh,23px);background:linear-gradient(120deg,#201520f5,#15121dee);border:1px solid #976d50;border-bottom:4px solid #ed9844;border-right:4px solid #3e2430;box-shadow:0 17px 70px #000a,0 0 0 3px #120c17}
+.arcade-brand{position:relative;align-self:stretch;display:grid;align-content:center;isolation:isolate;overflow:hidden;min-height:0;padding:clamp(4px,1vw,12px);border-right:1px solid #e3b06b35}
+.arcade-brand .brand-title{z-index:1;position:relative;align-self:start}
+.arcade-brand h1{font-family:Impact,"Arial Black",system-ui,sans-serif;font-size:clamp(32px,8.2dvh,74px);font-style:italic;font-weight:1000;line-height:.87;letter-spacing:-.068em;margin:0 0 9px;transform:skew(-4deg);text-shadow:3px 4px 0 #301719,6px 7px 0 #0b0911}
+.arcade-brand h1 span{display:block;color:#ffd76c}.arcade-brand h1 span+span{color:#fff2ce}
+.arcade-brand .chaos-badge{background:#c94137;color:#fff3cf;transform:skew(-8deg);border:1px solid #f88e4b;box-shadow:3px 3px #120c17;font-size:clamp(10px,3.1dvh,19px);padding:3px 10px;letter-spacing:.1em}
+.arcade-brand .version{font:900 clamp(8px,2dvh,12px) monospace;color:#f4bf85;margin:9px 0 0}
+.brand-art{height:clamp(62px,29dvh,190px);position:relative;overflow:hidden;margin-top:3px;background:linear-gradient(0deg,#21121e00,#f1a35210)}
+.brand-art i{position:absolute;background-size:400% 400%;background-position:0 0;background-repeat:no-repeat;aspect-ratio:1}
+.brand-art .brand-rival{height:117%;right:0;bottom:-17%;background-image:url('/story/fighters/boss1.webp');filter:drop-shadow(5px 4px 1px #090910);opacity:.85}
+.brand-art .brand-hero{height:108%;left:0;bottom:-7%;background-image:url('/story/fighters/hero.webp');filter:drop-shadow(3px 3px 1px #090910)}
+.mode-body{gap:clamp(5px,1.8dvh,12px)}.mode-tabs{gap:5px}
+.mode-tabs button{background:#251d30;border:1px solid #79564c;border-bottom:3px solid #0c0912;min-height:clamp(34px,9dvh,52px);font:1000 italic clamp(11px,2.9dvh,18px) system-ui;color:#e6c7aa;letter-spacing:.025em}
+.mode-tabs button[aria-selected=true]{background:linear-gradient(100deg,#e05038,#b92739);border:1px solid #ffb962;border-bottom:3px solid #662226;color:#fff5e1;box-shadow:inset 3px 0 #ffcf66}
+.mode-body nav{gap:6px}.mode-link{position:relative;text-align:left;padding:clamp(5px,1.6dvh,11px) 30px clamp(5px,1.6dvh,11px) 13px;min-height:44px;display:grid;gap:2px;border:1px solid #8f654a;border-bottom:3px solid #3f261d;box-shadow:inset 3px 0 #ffae54;color:#fff1d3}
+.mode-link:after{content:"▶";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:clamp(12px,3dvh,20px);opacity:.8}
+.mode-link strong{font-family:Impact,"Arial Black",system-ui,sans-serif;font-style:italic;font-size:clamp(17px,4.8dvh,30px);line-height:1.05;letter-spacing:.01em}
+.mode-link small{font-weight:700;font-size:clamp(9px,2.5dvh,13px);font-style:normal}
+.mode-link.featured{background:linear-gradient(110deg,#ffce58,#fa8d32);color:#28131b;border-color:#ffce73;box-shadow:inset 4px 0 #fff1ab}
+.mode-link.story-link{background:linear-gradient(110deg,#3b2a3d,#232032);color:#ffefcc;box-shadow:inset 3px 0 #58e1e2}
+.mode-link.classic-button{background:#211a29;color:#dcc6b4;box-shadow:inset 3px 0 #8f8295}
+.manual{color:#ccb7a1;font:800 clamp(8px,2.3dvh,12px) monospace}
+.audio-settings{color:#ddc4ae;font-size:clamp(9px,2.3dvh,12px)}.audio-settings button{background:#211927;border-color:#6e5146;color:#ffd56e;min-height:34px}
+.menu-panel.mode-panel footer{font:800 9px monospace;color:#b3a08e;text-align:right}
+.menu-panel.duel-panel{grid-template-columns:minmax(120px,.56fr) minmax(0,1.8fr)}
+.duel-setup{gap:7px}.fighter-picker{background:#1d1725;border:1px solid #705444;padding:4px}
+.fighter-picker legend{font:900 10px monospace;color:#ffcb61}.fighter-grid button{background:linear-gradient(160deg,#332539,#1b1624);border:1px solid #785d59;color:#e8d5bb;font-weight:800}
+.fighter-grid button.selected{background:linear-gradient(135deg,#7d3b28,#392329);border:2px solid #ffcc60;box-shadow:inset 0 -2px #b96933;color:#fff6dc}
+.fighter-special{color:#58e1e2;font-weight:800}.duel-options select{background:#241b2b;border-color:#8a6c55}
+.duel-start{background:linear-gradient(105deg,#ffce58,#f98c35);color:#24141d;border-color:#bd763e;font:1000 italic clamp(14px,3.7dvh,24px) system-ui}
+.duel-options label{color:#e5cdb2}.arena-choice img{border-color:#ae7953}
+.game-overlay section{background:linear-gradient(130deg,#292033,#171320);border:1px solid #9b6a4e;border-bottom:4px solid #fa9d4b}.game-overlay button{background:#31253a;color:#ffe5be;border-color:#795846}.game-overlay .primary{background:#ffd063;color:#201325}
+/* Arcade HUD follows the actual arena rectangle even on ultrawide phone screens. */
+.play-screen>.hud,.play-screen>.duel-hud{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 16px),calc(100dvh * 16 / 9 - 16px));top:max(6px,env(safe-area-inset-top));max-width:none}
+.play-screen>.hud{grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,.96fr);gap:clamp(4px,1.15vw,10px)}
+.play-screen>.hud .hud-panel,.play-screen>.hud .mult{background:linear-gradient(150deg,#18111ce8,#261a2aed);border:1px solid #936b53;border-bottom:3px solid #c88444;border-right:1px solid #67474a;padding:clamp(3px,1.1dvh,8px)}
+.hud .hud-label,.hud .special,.hud .streak span,.hud .mult span{color:#ffe3be;font-size:clamp(8px,2.1dvh,13px)}
+.hud .bar{height:clamp(12px,3.5dvh,24px);border:2px solid #0d0913;padding:1px;background:#431d30;box-shadow:0 0 0 1px #c49a70}
+.hud .bar div{background:linear-gradient(180deg,#c8ff9d 0%,#73dc58 21%,#379a47 80%,#1a6e3e 100%);box-shadow:inset 0 -2px #113e27}
+.hud .bar div.low{background:linear-gradient(#ffb383,#f34842,#9b2430)}
+.hud .special-bar{height:clamp(5px,1.6dvh,10px);border:1px solid #503c5a;background:#0e0a15}.hud .special-bar i{background:linear-gradient(90deg,#5681f1,#65e5f0)}
+.hud .score strong{font-family:Impact,"Arial Black",system-ui,sans-serif;color:#ffcf62;letter-spacing:.035em;font-size:clamp(20px,5.4dvh,42px)}
+.hud .streak strong{color:#58e1e2}.hud .mult strong{color:#ffcf62}.hud .mult.boost{background:#6c2937}
+.hud .hud-buttons button,.duel-pause{background:#1b1420;border:1px solid #d7a76a;border-bottom:3px solid #755148;color:#ffd063;font-weight:1000;font-size:18px}
+.hud .hud-buttons button{width:clamp(32px,10.2dvh,44px);min-width:32px;height:clamp(32px,10.2dvh,44px)}
+.hud .phase{font-size:clamp(7px,1.9dvh,11px)}.hud .phase b{color:#ffb65a}.hud .phase span{color:#e0cfbc}.hud .phase .arena-location{max-width:100%}
+/* Versus HUD: mirrors fighter cards, keeping the timer exactly at arena center. */
+.play-screen>.duel-hud{grid-template-columns:minmax(0,1fr) clamp(42px,13dvh,88px) minmax(0,1fr);gap:clamp(4px,1vw,10px);align-items:start}
+.duel-hud .duel-health{display:grid;grid-template-columns:clamp(27px,10.5dvh,66px) minmax(0,1fr);gap:5px;align-items:center;padding:3px 5px;background:linear-gradient(135deg,#231926ed,#14101de8);border:1px solid #b48154;border-bottom:3px solid #b97942;border-right:1px solid #745643}
+.duel-hud .duel-health.opponent{grid-template-columns:minmax(0,1fr) clamp(27px,10.5dvh,66px);border-bottom-color:#c44a3c}
+.duel-health .duel-portrait{display:block;aspect-ratio:1;background-size:400% 400%;background-position:0 0;background-color:#6d3c3438;border:1px solid #a57e62;box-shadow:inset 0 0 12px #231928}
+.duel-health.opponent .duel-portrait{grid-column:2;grid-row:1;transform:scaleX(-1)}.duel-health.opponent .duel-vitals{grid-column:1;grid-row:1}
+.duel-vitals{min-width:0}.duel-hud .duel-health-label{font-weight:1000;font-style:italic;line-height:1;font-size:clamp(8px,2.55dvh,16px);color:#fff0d7;letter-spacing:0}
+.duel-health-label b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.duel-health-label span{font:900 clamp(8px,2.2dvh,13px) monospace;color:#fff0c4}
+.duel-hud .duel-hp-track{height:clamp(12px,4.3dvh,27px);margin:3px 0;border:2px solid #0e0b15;box-shadow:0 0 0 1px #a67c5c;background:#482030}
+.duel-hud .duel-hp-track>div{background:linear-gradient(180deg,#edf9a9,#8ddd53 23%,#388f42 85%);box-shadow:inset 0 -2px #234d34}
+.duel-hud .opponent .duel-hp-track>div{background:linear-gradient(#ffe5a0,#ff9f43 23%,#dc4434 85%);box-shadow:inset 0 -2px #842a31}
+.duel-status{display:flex;gap:6px;align-items:center;min-height:10px}.opponent .duel-status{flex-direction:row-reverse}.duel-status .duel-rounds{flex:0 0 auto;gap:4px}
+.duel-status .duel-rounds i{width:clamp(6px,1.65dvh,11px);height:clamp(6px,1.65dvh,11px);border-color:#876a60;background:#352939}.duel-status .duel-rounds i.won{background:#ffce58;border-color:#fff0be}
+.duel-energy{flex:1;min-width:0;display:flex;align-items:center;gap:3px;color:#cab5a9;font:900 clamp(7px,1.8dvh,11px) monospace;white-space:nowrap}
+.duel-energy>div{flex:1;min-width:10px;height:clamp(5px,1.6dvh,10px);background:#100c17;border:1px solid #6c5264;display:flex}.opponent .duel-energy>div{justify-content:flex-end}
+.duel-energy i{height:100%;background:var(--special-color);display:block}.duel-energy.ready{color:var(--special-color)}.duel-energy.ready>div{box-shadow:0 0 5px var(--special-color)}
+.duel-hud .duel-clock{border:1px solid #f3bd65;background:linear-gradient(#301f2b,#17111c);border-bottom:3px solid #a9743a;color:#ffcf61;padding:3px 0;box-shadow:0 3px 7px #0008}
+.duel-hud .duel-clock small{font:900 clamp(7px,1.9dvh,12px) monospace;color:#f2cc9b}.duel-hud .duel-clock strong{font:1000 clamp(22px,7dvh,50px)/1 Impact,"Arial Black",system-ui,sans-serif;letter-spacing:0;margin:0}
+.duel-hud .duel-pause{position:absolute;right:0;top:calc(100% + 5px);width:44px;height:40px;display:grid;place-items:center}
+.duel-screen .duel-instruction{top:29%;color:#ffdf9a;font-style:italic;text-shadow:2px 2px #28131c}
+.duel-screen .touch-controls[data-duel-special="true"] .actions{grid-template-columns:repeat(3,clamp(44px,14dvh,70px));gap:clamp(3px,1.1dvh,7px)}
+.duel-screen .actions button[data-action="KeyR"]{grid-column:3;grid-row:1 / span 2;align-self:center;color:#ffeabf;border-color:#ffb14a;background:#422031e8;box-shadow:0 3px #211423,0 0 5px #ffb763a8}
+.duel-screen .actions button[data-action="KeyR"]:disabled{opacity:.48;box-shadow:none}
+@media(orientation:portrait){
+ .menu-panel.mode-panel,.menu-panel.duel-panel{grid-template-columns:1fr;align-content:start;gap:8px;width:min(96%,500px);overflow-y:auto}
+ .arcade-brand{display:flex;justify-content:space-between;align-items:center;border-right:0;border-bottom:1px solid #e3b06b35;padding:8px;min-height:110px}
+ .arcade-brand h1{font-size:clamp(31px,6.5vw,56px)}.brand-art{width:40%;height:114px;flex-shrink:0}
+ .duel-setup .fighter-choices{grid-template-columns:1fr}.arcade-brand .brand-title{align-self:center}
+}
+@media(orientation:landscape) and (max-height:380px){
+ .menu-panel.mode-panel{padding:7px;gap:9px}.arcade-brand{padding:3px}.brand-art{height:clamp(52px,26dvh,97px)}
+ .mode-body nav{gap:4px}.mode-link{padding-top:5px;padding-bottom:5px}.mode-link strong{font-size:clamp(15px,4.8dvh,24px)}
+ .duel-setup{gap:4px}.mode-body{gap:4px}.arena-choice img{max-height:33px}
+ .menu-panel.mode-panel footer{display:none}.duel-options select{min-height:28px}
+}
+@media(orientation:landscape) and (max-width:670px){
+ .play-screen>.hud{grid-template-columns:minmax(0,1fr) minmax(0,.77fr) minmax(0,.85fr);gap:3px}
+ .hud .right-hud{gap:2px;display:grid;grid-template-columns:1fr 1fr}.hud .hud-buttons{grid-column:1/-1;justify-content:flex-end}.hud .hud-buttons button{min-width:36px;height:36px}
+ .hud .streak strong,.hud .mult strong{font-size:clamp(13px,3.5dvh,25px)}.hud .arena-location{display:none}
+ .duel-hud .duel-health{gap:3px;padding:3px}.duel-hud .duel-health-label{font-size:clamp(8px,2.1dvh,13px)}.duel-energy span{font-size:7px}
+}
+.fighter-grid .fighter-name{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:clamp(8px,2.2dvh,12px)}
+.duel-pause .pause-icon{width:13px;height:16px;border-left:4px solid currentColor;border-right:4px solid currentColor;display:block}

@@ -54,3 +54,14 @@ Use a real phone in landscape: hold movement and attack together, release either
 ### v0.7.4 Alpha — Impactos em HQ
 - Onomatopeias animadas nos impactos confirmados (POW!, PAF!, BAM!!, KRAK!!, CRASH!!, AHHH!!), esquiva (VUSH!), defesa (CLANG!) e aterrissagem (TUMP!). Letras com contorno, explosões coloridas, entrada elástica e desaparecimento suave.
 - Um efeito por contato próximo, limite de cinco simultâneos, prioridade para impactos fortes e posicionamento dentro da câmera. Aplicação no modo História, Nova Demo e Street Fight (respeita o ajuste de efeitos); demo clássica intacta. Sem novos assets externos ou alterações de regras de combate.
+
+### v0.7.5 Alpha — Costa de Aramar
+- Nova Demo e Street Fight compartilham cinco arenas originais novas: Orla de Aramar, centro histórico de São Jerônimo, porto industrial de Imaculada das Pedras, cais da Barra dos Mangues e manguezal da Barra. A praça do capítulo continua como sexta arena opcional do duelo.
+- Cenários WebP 1088×612 com piso de luta livre e limites de profundidade ajustados; a identidade da região substitui o antigo nome de praia no texto de introdução. O menu e as laterais do canvas também usam a nova arte.
+- EnemieTwo (Capanga) tem cerca de 7% mais altura visual que o protagonista e BossOne (Maromba) mantém a altura visual do EnemieTwo da Nova Demo anterior. Ajuste do atlas é independente da escala de colisão/dano arcade; no duelo usa-se o mesmo zoom comum para todos. Sprites e regras da demo clássica preservados.
+- Não altera o capítulo, as cutscenes ou os checkpoints. Cenários gerados para esta versão, convertidos a WebP e avaliados no viewport mobile; teste físico Android pendente.
+
+### v0.7.6 Alpha — Especiais Street Fight e identidade arcade
+- Player: Pulso do Caos (26 de dano, raio de 190); BossOne: Impacto do Maromba (32 de dano, raio de 220); BossTwo: Orbes do Mangue (dois projéteis de 14 de dano). Combate usa 60 passos/s; preparação de 28, 40 e 35 passos, respectivamente, com recuperação e telegráficos visuais. Defesa reduz o dano, esquiva evita, golpe durante a preparação interrompe e projétil já emitido permanece.
+- Cada round começa com energia cheia para os três lutadores e recarrega gradualmente por tempo e golpes. Especial em R ou ESP. no touchscreen, separado da defesa (E/S). IA utiliza o especial ao entrar no alcance e quando tem energia. Sem especiais adicionais para Bêbado e Capanga.
+- Menu, seleção e HUD com identidade de fliperama, retratos dos atlases oficiais, barras de vida/energia, timer central e indicadores de rounds. HUD acompanha a largura do canvas 16:9; controles preservam multitoque. Nova Demo e clássica mantêm as regras de jogo; modo História não recebe mudanças narrativas. Efeitos reaproveitam poses e sons existentes, sem novos sprites de especiais.
