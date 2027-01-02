@@ -23,3 +23,24 @@ Use a real phone in landscape: hold movement and attack together, release either
 - Luta Street Fight: escolha do jogador e rival (inclusive chefes), seis cenários existentes, dificuldade, tempo, melhor de 1/3/5 e efeitos gráficos. Todos os lutadores usam o mesmo conjunto de comandos, com parâmetros de velocidade/força distintos; ainda sem golpes exclusivos para cada um.
 - Animação visual amostrada a 24 Hz, mantendo a simulação de combate a 60 Hz. Atlas de 16 poses por personagem com movimento interpolado por transformação; não são 24 desenhos inéditos por segundo.
 - Prévia narrativa ao final do tutorial: aparição do Maromba junto aos quiosques. Diálogos provisórios para desenvolver o capítulo.
+
+## v0.7 Alpha — exploração e Motion Comic
+
+- Modo História: mantém vídeo, tutorial, convocação e combate contra seis reforços; Maromba permanece o antagonista inicial. Após a abertura do capítulo, a HQ oficial recapitula a confusão e libera a exploração lateral da orla.
+- Orla: panorama oficial, câmera horizontal limitada ao cenário, salto com gravidade e colisão nos bancos, vendedor de coco oficial, objetivos de proximidade e checkpoint local (orla, quiosque, partida). Controle: joystick/A-D/setas, PULAR/Espaço, AÇÃO/E. Pausa ao sair de foco ou girar o aparelho.
+- Motion Comic: faixas das colagens oficiais, avanço automático, manual, pausa e pular. Balões originais mantidos; sem dublagem. O quiosque revela rumores, não o chefe; a partida encerra o recorte jogável. As páginas posteriores do Caranguejão permanecem na biblioteca para não antecipar a revelação.
+- Arquivos de origem: 188084.webp (prólogo), 188109.webp (quiosque), 188106.webp (lendas), 188116.webp (partida), Passeio costeiro tropical ao entardecer.png e Vendedor de coco idoso.png (convertidos para WebP para mobile).
+- Demo clássica, Nova Demo e Street Fight permanecem independentes. Android necessita teste no aparelho real; Actions compila APK debug.
+
+### v0.7.1 Alpha — Travessia e Barra dos Mangues
+- Velocidade máxima de caminhada reduzida de 300 para 175 unidades/s, aceleração e frenagem suaves. Joystick da história só move horizontalmente; salto curto e deliberado pelo botão PULAR/Espaço. Bancos da orla decorativos; obstáculos baixos na travessia exigem saltos.
+- Fluxo: orla → travessia com três obstáculos → chegada ao cais → C01/C02 → passarela do mangue (quatro criaturas, JAB/FORTE/ESQUIVA e barra de vida) → C03 → F01. Não é a batalha final com o Caranguejão.
+- HQs ampliadas: câmera percorre cada quadro individual (3 segundos, com pausa, avanço, retorno e pular). As quatro páginas oficiais são usadas sem reescrever os balões.
+- Checkpoints anteriores continuam válidos; o antigo "departure" passa a abrir a travessia. Novos checkpoints: Barra, mangue, avistamento e conclusão.
+- Cenários de travessia e chegada usam fundos costeiros existentes; o mangue usa recorte sem chefe da HQ C03, passarela desenhada e criaturas menores derivadas do sprite existente. São artes provisórias de gameplay, não novas referências oficiais.
+
+### v0.7.2 Alpha — Rio dos Mangues
+- HQs: avanço a cada três segundos por faixa horizontal, preservando os quadrinhos juntos; pausa, avanço, retorno e pular permanecem.
+- Combate na exploração: JAB, FORTE e ESQUIVA usam poses sincronizadas ao tempo do golpe; dano ocorre no contato, não no início da animação.
+- Travessia fluvial em balsa de madeira, com movimento automático e duas ondas de duas criaturas. O barco para durante os confrontos e chega ao cais após as quatro derrotas. Mantém o checkpoint e a sequência narrativa.
+- Balsa e água desenhadas no canvas e margens reaproveitadas da arte C03; visual provisório até receber cenário oficial específico.
