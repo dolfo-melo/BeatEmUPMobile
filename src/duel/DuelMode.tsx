@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {DuelEngine,DUEL_INITIAL} from './DuelEngine';
+import type {DuelStats} from './DuelEngine';
 import {STAGE_WIDTH,STAGE_HEIGHT} from '../game/viewport';
 import {FIGHTERS,ARENAS} from './roster';
 import type {DuelConfig} from './roster';
@@ -10,7 +11,7 @@ import './duel.css';
 interface Props{onMenu:()=>void;portrait:boolean;requestLandscape:()=>void;config:DuelConfig}
 export default function DuelMode({onMenu,portrait,requestLandscape,config}:Props){
   const canvas=useRef<HTMLCanvasElement>(null),engine=useRef<DuelEngine|null>(null);
-  const [stats,setStats]=useState({...DUEL_INITIAL,timer:config.roundSeconds}),[run,setRun]=useState(0);
+  const [stats,setStats]=useState<DuelStats>({...DUEL_INITIAL,timer:config.roundSeconds}),[run,setRun]=useState(0);
   const input=useCallback((keys:Set<string>)=>engine.current?.setTouchKeys(keys),[]);
   useEffect(()=>{
     if(!canvas.current)return;

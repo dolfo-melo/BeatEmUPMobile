@@ -2,6 +2,7 @@ import {audioManager} from '../game/AudioManager';
 import {EntityState} from '../types';
 import {Entity} from '../game/Entity';
 import {STAGE_WIDTH,STAGE_HEIGHT} from '../game/viewport';
+import {ComicBursts,impactKind} from './ComicBursts';
 type Sound='jab'|'heavy'|'whoosh'|'dodge'|'step'|'ko'|'ready';
 export const STORY_SOUNDS=['jab','heavy','whoosh','dodge','step','ko','ready'].map(name=>`/story/sfx/${name}.ogg`);
 const sound=(name:Sound,level=.48)=>{void audioManager.playSfxBuffer(`/story/sfx/${name}.ogg`,level);};
@@ -11,6 +12,7 @@ type Caption={x:number;y:number;text:string;life:number;max:number;color:string;
 export class FightFeedback {
   constructor(private effects=true){}
   private sparks:Spark[]=[];
+  private comic=new ComicBursts();
   private captions:Caption[]=[];
   private lastStates=new WeakMap<Entity,EntityState>();
   private footTimers=new WeakMap<Entity,number>();
@@ -34,7 +36,7 @@ export class FightFeedback {
       if(entity.state===EntityState.ATTACKING_JAB||entity.state===EntityState.ATTACKING_STRAIGHT)sound('whoosh',entity.state===EntityState.ATTACKING_STRAIGHT?.45:.28);
       if(entity.state===EntityState.DODGING){
         sound('dodge',.35);this.burst(entity.x,entity.y-3,7,'#f6cd92',true);
-        if(isHero)this.label(entity.x,entity.y-160,'ESQUIVA','#93c5fd',16);
+        if(isHero&&this.effects)this.comic.emit('dodge',entity.x,entity.y-205,entity.facing);
       }
       if(entity.state===EntityState.DEAD)sound('ko',.58);
     }
@@ -43,11 +45,20 @@ export class FightFeedback {
       if(tick%15===0){sound('step',isHero?.20:.10);this.burst(entity.x,entity.y,2,'#e5c197',true);}
     }else this.footTimers.set(entity,0);
   }
-  hit(attacker:Entity,target:Entity,damage:number,hero:boolean,counter=false){
-    const heavy=attacker.state===EntityState.ATTACKING_STRAIGHT;
+  // Discrete events from the side-scroller; the other modes retain observe().
+  swing(heavy:boolean,hero:boolean){sound('whoosh',hero?(heavy?.45:.30):.20);}
+  motion(entity:Entity,kind:'step'|'jump'|'land'|'dodge',hero=true){
+    if(kind==='dodge'){sound('dodge',.38);this.burst(entity.x,entity.y,8,'#c8dbeb',true);if(hero&&this.effects)this.comic.emit('dodge',entity.x,entity.y-205,entity.facing);}
+    else if(kind==='jump'){sound('whoosh',.18);this.burst(entity.x,entity.y,4,'#e5c197',true);}
+    else {sound('step',hero?(kind==='land'?.37:.25):.10);this.burst(entity.x,entity.y,kind==='land'?8:3,'#e5c197',true);if(kind==='land'&&hero&&this.effects)this.comic.emit('land',entity.x+entity.facing*52,entity.y-55,entity.facing);}
+  }
+  defeat(){sound('ko',.55);}
+  hit(attacker:Entity,target:Entity,damage:number,hero:boolean,counter=false,heavyOverride?:boolean){
+    const heavy=heavyOverride??(attacker.state===EntityState.ATTACKING_STRAIGHT);
     sound(heavy?'heavy':'jab',hero?.60:.40);
     const x=(attacker.x+target.x)*.5,y=target.y-101*target.scale;
     this.burst(x,y,heavy?13:7,hero?(heavy?'#ffbc47':'#fff0b6'):'#fb7185',false);
+    if(this.effects)this.comic.emit(impactKind(heavy,hero,counter,target.hp<=0),x+attacker.facing*42,target.y-167*target.scale-115,attacker.facing);
     this.label(target.x,target.y-167*target.scale,`-${damage}`,hero?'#facc15':'#f87171',heavy?26:19);
     this.shake=Math.max(this.shake,heavy?7:3);this.freeze=Math.max(this.freeze,heavy?5:3);
     this.flash=heavy?5:2;
@@ -59,7 +70,7 @@ export class FightFeedback {
   }
   block(entity:Entity){
     sound('jab',.22);this.burst(entity.x+entity.facing*32,entity.y-105*entity.scale,5,'#93c5fd',false);
-    this.label(entity.x,entity.y-190*entity.scale,'DEFESA','#93c5fd',19);
+    if(this.effects)this.comic.emit('block',entity.x+entity.facing*52,entity.y-195*entity.scale-45,entity.facing);
   }
   private label(x:number,y:number,text:string,color:string,size:number){
     if(this.captions.length>=12)this.captions.shift();
@@ -74,7 +85,7 @@ export class FightFeedback {
     }
   }
   tick(){
-    this.elapsed++;this.comboTime=Math.max(0,this.comboTime-1);
+    this.comic.tick();this.elapsed++;this.comboTime=Math.max(0,this.comboTime-1);
     this.shake=Math.max(0,this.shake-.8);this.vignette=Math.max(0,this.vignette-1);
     this.flash=Math.max(0,this.flash-1);this.announceTime=Math.max(0,this.announceTime-1);
     for(const p of this.sparks){p.x+=p.vx;p.y+=p.vy;p.vy+=p.dust?.08:.27;p.life--;}
@@ -84,7 +95,7 @@ export class FightFeedback {
   camera(ctx:CanvasRenderingContext2D){
     if(this.effects&&this.shake>0){const s=this.shake;ctx.translate(Math.sin(this.elapsed*2.8)*s,Math.cos(this.elapsed*3.7)*s*.45);}
   }
-  drawWorld(ctx:CanvasRenderingContext2D){
+  drawWorld(ctx:CanvasRenderingContext2D,cameraX=0){
     if(!this.effects)return;
     ctx.save();ctx.lineCap='round';
     for(const p of this.sparks){
@@ -97,6 +108,7 @@ export class FightFeedback {
       ctx.globalAlpha=Math.min(1,c.life/12);ctx.font=`italic 1000 ${c.size}px system-ui`;ctx.lineWidth=4;ctx.strokeStyle='#111827';ctx.fillStyle=c.color;ctx.strokeText(c.text,c.x,c.y);ctx.fillText(c.text,c.x,c.y);
     }
     ctx.restore();
+    this.comic.draw(ctx,cameraX,STAGE_WIDTH,STAGE_HEIGHT);
   }
   drawScreen(ctx:CanvasRenderingContext2D){
     ctx.save();

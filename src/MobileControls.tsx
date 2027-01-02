@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { joystickKeys, combinedKeys } from './game/touchInput';
+import { joystickKeys, combinedKeys, horizontalAxis } from './game/touchInput';
 
-export default function MobileControls({onInput, enabled, specialUnlocked, specialCooldown, guard=false,exploration=false, mangue=false}: {exploration?:boolean;mangue?:boolean;guard?:boolean;onInput: (keys: Set<string>) => void, enabled: boolean, specialUnlocked: boolean, specialCooldown: number}) {
+export default function MobileControls({onInput, enabled, specialUnlocked, specialCooldown, guard=false,exploration=false, mangue=false,onAxis}: {onAxis?:(axis:number)=>void;exploration?:boolean;mangue?:boolean;guard?:boolean;onInput: (keys: Set<string>) => void, enabled: boolean, specialUnlocked: boolean, specialCooldown: number}) {
   const pointers = useRef(new Map<number, string[]>());
   const stick = useRef<number | null>(null);
   const [offset, setOffset] = useState({x:0,y:0});
@@ -15,7 +15,7 @@ export default function MobileControls({onInput, enabled, specialUnlocked, speci
   useEffect(() => {
     const reset = () => {
       pointers.current.clear(); stick.current = null; setOffset({x:0,y:0});
-      setActive(new Set()); onInput(new Set());
+      setActive(new Set()); onInput(new Set());onAxis?.(0);
     };
     if (!enabled) reset();
     window.addEventListener('blur', reset);
@@ -25,10 +25,10 @@ export default function MobileControls({onInput, enabled, specialUnlocked, speci
       document.removeEventListener('visibilitychange', reset);
       reset();
     };
-  }, [enabled, onInput]);
+  }, [enabled, onInput,onAxis]);
   const release = (e: PointerEvent<HTMLElement>) => {
     pointers.current.delete(e.pointerId);
-    if (stick.current === e.pointerId) { stick.current = null; setOffset({x:0,y:0}); }
+    if (stick.current === e.pointerId) { stick.current = null; setOffset({x:0,y:0}); onAxis?.(0); }
     publish();
   };
   const move = (e: PointerEvent<HTMLElement>) => {
@@ -38,7 +38,8 @@ export default function MobileControls({onInput, enabled, specialUnlocked, speci
     const limit=r.width*0.31, length=Math.hypot(x,y);
     if(length>limit) {x*=limit/length;y*=limit/length;}
     setOffset({x,y});
-    const keys = joystickKeys(x,y,limit).filter(key=>!exploration||key==='KeyA'||key==='KeyD');
+    const axis=horizontalAxis(x,limit);if(exploration)onAxis?.(axis);
+    const keys = exploration?(onAxis?[]:axis>0?['KeyD']:axis<0?['KeyA']:[]):joystickKeys(x,y,limit);
     pointers.current.set(e.pointerId, keys); publish();
   };
   return <div className="touch-controls" data-exploration={exploration||undefined} hidden={!enabled}>
