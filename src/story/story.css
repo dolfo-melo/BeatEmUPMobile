@@ -56,7 +56,7 @@
 .motion-comic .comic-controls{padding:4px;flex-wrap:nowrap}
 .motion-comic .comic-controls button{padding:4px 8px}
 .comic-pan{position:relative;overflow:hidden;padding:0;display:block;background:#07080c}
-.comic-pan img{position:absolute;top:0;left:0;width:1536px;height:865px;max-width:none;transform-origin:0 0;transition:transform .48s cubic-bezier(.22,1,.36,1)}
+.comic-pan img{position:absolute;top:0;left:0;width:1536px;height:865px;max-width:none;transform-origin:0 0;transition:transform .26s cubic-bezier(.22,1,.36,1)}
 .comic-pan .comic-error{position:absolute;inset:40% 0 auto;background:#111}
 .story-screen .touch-controls[data-exploration="true"] [data-action="KeyE"]{display:block}
 @media(prefers-reduced-motion:reduce){.comic-pan img{transition:none}}

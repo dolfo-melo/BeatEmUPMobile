@@ -23,10 +23,11 @@ export const COMICS={
 } as const;
 export type ComicKind=keyof typeof COMICS;
 export const titles={prologue:'Prólogo · Confusão na orla',kiosk:'O senhor do quiosque',departure:'Rumo à Barra dos Mangues',myth:'O mito do mangue',sighting:'Algo nos observa',finale:'Algumas horas depois…'};
+// Read one entire horizontal strip at a time. A strip may contain 3–6 panels,
+ // preserving dialogue context without waiting three seconds for every small panel.
 export function comicFrames(kind:ComicKind){
- return (COMICS[kind] as readonly Page[]).flatMap(file=>pages[file].flatMap((r,rowIndex)=>r.edges.slice(0,-1).map((left,i)=>{
-  const x=Math.max(0,left-60),right=Math.min(1536,r.edges[i+1]+60);
-  return {file,row:rowIndex,x,y:r.y,w:right-x,h:r.bottom-r.y};
+ return (COMICS[kind] as readonly Page[]).flatMap(file=>pages[file].map((r,rowIndex)=>({
+  file,row:rowIndex,x:0,y:r.y,w:1536,h:r.bottom-r.y,panels:r.edges.length-1
  })));
 }
 export function comicCamera(frame:ReturnType<typeof comicFrames>[number],width:number,height:number){

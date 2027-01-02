@@ -38,3 +38,9 @@ Use a real phone in landscape: hold movement and attack together, release either
 - HQs ampliadas: câmera percorre cada quadro individual (3 segundos, com pausa, avanço, retorno e pular). As quatro páginas oficiais são usadas sem reescrever os balões.
 - Checkpoints anteriores continuam válidos; o antigo "departure" passa a abrir a travessia. Novos checkpoints: Barra, mangue, avistamento e conclusão.
 - Cenários de travessia e chegada usam fundos costeiros existentes; o mangue usa recorte sem chefe da HQ C03, passarela desenhada e criaturas menores derivadas do sprite existente. São artes provisórias de gameplay, não novas referências oficiais.
+
+### v0.7.2 Alpha — Rio dos Mangues
+- HQs: avanço a cada três segundos por faixa horizontal, preservando os quadrinhos juntos; pausa, avanço, retorno e pular permanecem.
+- Combate na exploração: JAB, FORTE e ESQUIVA usam poses sincronizadas ao tempo do golpe; dano ocorre no contato, não no início da animação.
+- Travessia fluvial em balsa de madeira, com movimento automático e duas ondas de duas criaturas. O barco para durante os confrontos e chega ao cais após as quatro derrotas. Mantém o checkpoint e a sequência narrativa.
+- Balsa e água desenhadas no canvas e margens reaproveitadas da arte C03; visual provisório até receber cenário oficial específico.
