@@ -44,3 +44,9 @@ Use a real phone in landscape: hold movement and attack together, release either
 - Combate na exploração: JAB, FORTE e ESQUIVA usam poses sincronizadas ao tempo do golpe; dano ocorre no contato, não no início da animação.
 - Travessia fluvial em balsa de madeira, com movimento automático e duas ondas de duas criaturas. O barco para durante os confrontos e chega ao cais após as quatro derrotas. Mantém o checkpoint e a sequência narrativa.
 - Balsa e água desenhadas no canvas e margens reaproveitadas da arte C03; visual provisório até receber cenário oficial específico.
+
+### v0.7.3 Alpha — Polimento de jogabilidade
+- Exploração a 60 Hz com joystick horizontal proporcional (zona morta reduzida), aceleração/frenagem mais rápidas, máxima de 195 unidades/s. Salto deliberado com breve buffer, esquiva direcional com deslocamento e recarga; golpes com recuperação curta, buffer de entrada e mira assistida para o inimigo próximo apenas com joystick neutro. A pose usa o atlas oficial existente (não há novos desenhos de salto).
+- Criaturas do rio/mangue: leves e rápidas (44 HP/9 dano), pesadas e lentas (64 HP/16 dano). Patrulha, perseguição, distância de combate, preparação visível, investida, recuperação, reação ao golpe e alternância de ataque. Personagem tem breve invulnerabilidade após receber dano.
+- Efeitos existentes de passos, soco, golpe forte, esquiva, whoosh e KO conectados à exploração; poeira, faíscas, números de dano, combo, tremor, piscar e vinheta. Nenhum asset externo adicional.
+- Sem avanço narrativo; cenas e checkpoints existentes, tutorial, demo clássica, Nova Demo e Street Fight preservados. Balanceamento inicial sujeito à avaliação no Android real.

@@ -1,11 +1,12 @@
 {
   "name": "beatemupmobile",
   "private": true,
-  "version": "0.7.2-alpha",
+  "version": "0.7.3-alpha",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "android:sync": "npm run build && node scripts/setup-android.mjs",
@@ -20,6 +21,8 @@
   "devDependencies": {
     "@capacitor/cli": "7.6.11",
     "@types/node": "^22.14.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "~5.8.2",
     "vite": "^6.4.1"

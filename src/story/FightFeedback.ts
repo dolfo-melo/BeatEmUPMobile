@@ -43,8 +43,16 @@ export class FightFeedback {
       if(tick%15===0){sound('step',isHero?.20:.10);this.burst(entity.x,entity.y,2,'#e5c197',true);}
     }else this.footTimers.set(entity,0);
   }
-  hit(attacker:Entity,target:Entity,damage:number,hero:boolean,counter=false){
-    const heavy=attacker.state===EntityState.ATTACKING_STRAIGHT;
+  // Discrete events from the side-scroller; the other modes retain observe().
+  swing(heavy:boolean,hero:boolean){sound('whoosh',hero?(heavy?.45:.30):.20);}
+  motion(entity:Entity,kind:'step'|'jump'|'land'|'dodge',hero=true){
+    if(kind==='dodge'){sound('dodge',.38);this.burst(entity.x,entity.y,8,'#c8dbeb',true);if(hero)this.label(entity.x,entity.y-150,'ESQUIVA','#93c5fd',16);}
+    else if(kind==='jump'){sound('whoosh',.18);this.burst(entity.x,entity.y,4,'#e5c197',true);}
+    else {sound('step',hero?(kind==='land'?.37:.25):.10);this.burst(entity.x,entity.y,kind==='land'?8:3,'#e5c197',true);}
+  }
+  defeat(){sound('ko',.55);}
+  hit(attacker:Entity,target:Entity,damage:number,hero:boolean,counter=false,heavyOverride?:boolean){
+    const heavy=heavyOverride??(attacker.state===EntityState.ATTACKING_STRAIGHT);
     sound(heavy?'heavy':'jab',hero?.60:.40);
     const x=(attacker.x+target.x)*.5,y=target.y-101*target.scale;
     this.burst(x,y,heavy?13:7,hero?(heavy?'#ffbc47':'#fff0b6'):'#fb7185',false);

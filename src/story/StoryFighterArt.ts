@@ -43,13 +43,14 @@ export function visualPose(state:EntityState,ticks:number,progress:number,active
   }
   return {frame,lean,bob,squash};
 }
-export function drawStoryFighter(ctx:CanvasRenderingContext2D,entity:Entity,kind:Fighter,running=false,showHealth=true,fallback=true,pose?:{progress:number;active:boolean}):boolean{
+export function drawStoryFighter(ctx:CanvasRenderingContext2D,entity:Entity,kind:Fighter,running=false,showHealth=true,fallback=true,pose?:{progress:number;active:boolean;airborne?:boolean;groundY?:number}):boolean{
   const sheet=sheets.get(kind);
   if(!sheet?.complete||!sheet.naturalWidth){if(fallback)entity.draw(ctx);return false;}
-  const {frame,bob,lean,squash}=visualPose(entity.state,entity.visualTime,pose?.progress??entity.visualProgress,pose?.active??!!entity.getAttackHitbox(),running);
+  const {frame:cel,bob,lean,squash}=visualPose(entity.state,entity.visualTime,pose?.progress??entity.visualProgress,pose?.active??!!entity.getAttackHitbox(),running);
+  const frame=pose?.airborne&&(entity.state===EntityState.IDLE||entity.state===EntityState.WALKING)?6:cel;
   const size=FIGHTERS[kind].size*Math.min(entity.scale,kind==='crab'||kind==='boss1'?1.5:1.65);
   ctx.save();ctx.translate(entity.x,entity.y);
-  ctx.fillStyle='rgba(22,17,14,.30)';ctx.beginPath();ctx.ellipse(0,1,32*entity.scale,8*entity.scale,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(22,17,14,.30)';ctx.beginPath();ctx.ellipse(0,1+(pose?.groundY??entity.y)-entity.y,32*entity.scale,8*entity.scale,0,0,Math.PI*2);ctx.fill();
   ctx.scale(entity.facing,1);ctx.translate(0,bob*entity.scale);ctx.rotate(lean);ctx.scale(1,squash);
   if(entity.state===EntityState.DODGING)ctx.globalAlpha=.82;
   ctx.drawImage(sheet,(frame%4)*SIZE,Math.floor(frame/4)*SIZE,SIZE,SIZE,-size/2,-size*244/256,size,size);
