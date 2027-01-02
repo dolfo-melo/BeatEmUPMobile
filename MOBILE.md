@@ -50,3 +50,7 @@ Use a real phone in landscape: hold movement and attack together, release either
 - Criaturas do rio/mangue: leves e rápidas (44 HP/9 dano), pesadas e lentas (64 HP/16 dano). Patrulha, perseguição, distância de combate, preparação visível, investida, recuperação, reação ao golpe e alternância de ataque. Personagem tem breve invulnerabilidade após receber dano.
 - Efeitos existentes de passos, soco, golpe forte, esquiva, whoosh e KO conectados à exploração; poeira, faíscas, números de dano, combo, tremor, piscar e vinheta. Nenhum asset externo adicional.
 - Sem avanço narrativo; cenas e checkpoints existentes, tutorial, demo clássica, Nova Demo e Street Fight preservados. Balanceamento inicial sujeito à avaliação no Android real.
+
+### v0.7.4 Alpha — Impactos em HQ
+- Onomatopeias animadas nos impactos confirmados (POW!, PAF!, BAM!!, KRAK!!, CRASH!!, AHHH!!), esquiva (VUSH!), defesa (CLANG!) e aterrissagem (TUMP!). Letras com contorno, explosões coloridas, entrada elástica e desaparecimento suave.
+- Um efeito por contato próximo, limite de cinco simultâneos, prioridade para impactos fortes e posicionamento dentro da câmera. Aplicação no modo História, Nova Demo e Street Fight (respeita o ajuste de efeitos); demo clássica intacta. Sem novos assets externos ou alterações de regras de combate.

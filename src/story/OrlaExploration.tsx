@@ -140,7 +140,7 @@ export default function OrlaExploration({checkpoint,stage='orla',portrait,onKios
       drawStoryFighter(ctx,actor,'hero',runningPose,false,false,{...(b.attack>0?pose:b.dodge>0?{progress:1-b.dodge/DODGE_TIME,active:false}:{progress:0,active:false}),airborne:!s.grounded,groundY:GROUND});
       ctx.restore();
       if(pose.active&&b.hurt===0){ctx.save();ctx.globalAlpha=.58;ctx.strokeStyle=b.attackKind==='strong'?'#ffd184':'#f9dfaa';ctx.lineWidth=b.attackKind==='strong'?6:3;ctx.beginPath();ctx.ellipse(s.x+s.facing*55,s.y-84,40,13,s.facing*.2,0,Math.PI*2);ctx.stroke();ctx.restore();}
-      feedback.drawWorld(ctx);
+      feedback.drawWorld(ctx,cam);
       ctx.fillStyle='#facc15';ctx.strokeStyle='#17212f';ctx.lineWidth=4;ctx.textAlign='center';ctx.font='bold 18px system-ui';
       const label=stage==='orla'?(checkpoint==='orla'?'▼ QUIOSQUE':'▼ SAÍDA PARA O MANGUE'):stage==='travel'?'▼ BARRA DOS MANGUES':stage==='barra'?'▼ OUÇA O RELATO':'▼ ALGO NO MANGUE';
       if(stage==='travel'?riverArrived(river.current):!hostile||clearedMangue(b)){ctx.strokeText(label,goal,GROUND-218);ctx.fillText(label,goal,GROUND-218);}
