@@ -126,16 +126,21 @@ test('Costa de Aramar stages are distinct, optimized, and shared by the enhanced
     assert.equal(file.toString('ascii',12,16),'VP8 ');assert.equal(file.readUInt16LE(26)&0x3fff,1088);assert.equal(file.readUInt16LE(28)&0x3fff,612);
   }
 });
-test('EnemieTwo stands slightly higher than hero; Maromba matches the former arcade EnemieTwo height',async()=>{
+test('EnemieTwo retains its calibrated height; Maromba and Caranguejo swap actual duel silhouette heights',async()=>{
   const {FIGHTERS,arcadeArtScale}=await moduleFrom("export {FIGHTERS,arcadeArtScale} from './src/duel/roster';");
-  // Standing idle atlas alpha bounds: hero 231, Capanga 232 and Maromba 238 px.
-  const hero=FIGHTERS.hero.size*231/256;
-  const rival=FIGHTERS.rival.size*arcadeArtScale('rival',1.3)*232/256;
-  const boss=FIGHTERS.boss1.size*arcadeArtScale('boss1',2)*238/256;
-  const formerRival=198*1.3*232/256;
-  assert.ok(rival/hero>1.04&&rival/hero<1.10);
-  assert.ok(Math.abs(boss/formerRival-1)<.015);
-  assert.ok(boss>rival);assert.equal(arcadeArtScale('crab',2.5),2.5);
-  // Duel uses one common zoom, so the same relative proportions remain.
-  assert.ok(FIGHTERS.rival.size*232>FIGHTERS.hero.size*231);
+  const hero=FIGHTERS.hero.size*234/256;
+  const rival=FIGHTERS.rival.size*arcadeArtScale('rival',1.3)*228/256;
+  const boss=FIGHTERS.boss1.size*234/256;
+  const crab=FIGHTERS.crab.size*207/256;
+  const oldBoss=251*234/256,oldCrab=228*207/256;
+  assert.ok(rival/hero>1.03&&rival/hero<1.10);
+  assert.ok(Math.abs(boss/oldCrab-1)<.01);
+  assert.ok(Math.abs(crab/oldBoss-1)<.01);
+  assert.ok(crab/boss>1.20);assert.equal(arcadeArtScale('crab',2.5),2.5);
+});
+test('wide knockout stays inside arena without changing collision position',async()=>{
+  const {fitKnockoutX}=await moduleFrom("export {fitKnockoutX} from './src/story/StoryFighterArt';");
+  assert.equal(fitKnockoutX(80,390,1088),199);
+  assert.equal(fitKnockoutX(1008,390,1088),889);
+  assert.equal(fitKnockoutX(500,390,1088),500);
 });

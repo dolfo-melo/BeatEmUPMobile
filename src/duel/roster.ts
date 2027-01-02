@@ -4,13 +4,14 @@ export const FIGHTERS:Record<FighterId,{name:string;role:string;speed:number;pow
   hero:{name:'Protagonista',role:'Equilibrado',speed:5.4,power:1,size:202},
   drunk:{name:'Bêbado',role:'EnemieOne · brigão',speed:4.8,power:1.08,size:198},
   rival:{name:'Capanga',role:'EnemieTwo · ágil',speed:5.9,power:.90,size:216},
-  boss1:{name:'Maromba',role:'BossOne · forte',speed:4.5,power:1.16,size:251},
-  crab:{name:'Caranguejo',role:'BossTwo · pesado',speed:4.1,power:1.25,size:228},
+  boss1:{name:'Maromba',role:'BossOne · forte',speed:4.5,power:1.16,size:202},
+  crab:{name:'Caranguejo',role:'BossTwo · pesado',speed:4.1,power:1.25,size:284},
 };
 export const FIGHTER_IDS=Object.keys(FIGHTERS) as FighterId[];
-// At base scale the previous arcade Capanga occupied 198×1.30 atlas pixels.
-// The calibrated Maromba retains that former silhouette height; both use uniform
-// art scale in the enhanced arcade and the duel applies its common zoom.
+// Sizes compensate for actual upright alpha heights (Maromba 234px, crab 207px).
+// They exchange the previous visible duel heights, not just the square cel sizes.
+// The smaller mangrove creatures keep their old proportional render size.
+export const MANGROVE_CRAB_SIZE=228;
 export const arcadeArtScale=(kind:FighterId,physicalScale:number)=>kind==='rival'||kind==='boss1'?1:physicalScale;
 export const ARENAS=[
   ...ARAMAR_STAGES,

@@ -43,14 +43,21 @@ export function visualPose(state:EntityState,ticks:number,progress:number,active
   }
   return {frame,lean,bob,squash};
 }
-export function drawStoryFighter(ctx:CanvasRenderingContext2D,entity:Entity,kind:Fighter,running=false,showHealth=true,fallback=true,pose?:{progress:number;active:boolean;airborne?:boolean;groundY?:number},renderScale?:number):boolean{
+// A KO cel is much wider than an upright pose. Keep the complete fallen body
+// inside fixed arenas without altering physics or the fighter's logical x.
+export function fitKnockoutX(x:number,size:number,width:number){
+  const margin=Math.min(width/2,size/2+4);
+  return Math.max(margin,Math.min(width-margin,x));
+}
+export function drawStoryFighter(ctx:CanvasRenderingContext2D,entity:Entity,kind:Fighter,running=false,showHealth=true,fallback=true,pose?:{progress:number;active:boolean;airborne?:boolean;groundY?:number},renderScale?:number,arenaWidth?:number):boolean{
   const sheet=sheets.get(kind);
   if(!sheet?.complete||!sheet.naturalWidth){if(fallback)entity.draw(ctx);return false;}
   const {frame:cel,bob,lean,squash}=visualPose(entity.state,entity.visualTime,pose?.progress??entity.visualProgress,pose?.active??!!entity.getAttackHitbox(),running);
   const frame=pose?.airborne&&(entity.state===EntityState.IDLE||entity.state===EntityState.WALKING)?6:cel;
   const artScale=Math.min(renderScale??entity.scale,kind==='crab'||kind==='boss1'?1.5:1.65);
   const size=FIGHTERS[kind].size*artScale;
-  ctx.save();ctx.translate(entity.x,entity.y);
+  const drawX=frame===15&&arenaWidth?fitKnockoutX(entity.x,size,arenaWidth):entity.x;
+  ctx.save();ctx.translate(drawX,entity.y);
   ctx.fillStyle='rgba(22,17,14,.30)';ctx.beginPath();ctx.ellipse(0,1+(pose?.groundY??entity.y)-entity.y,32*artScale,8*artScale,0,0,Math.PI*2);ctx.fill();
   ctx.scale(entity.facing,1);ctx.translate(0,bob*artScale);ctx.rotate(lean);ctx.scale(1,squash);
   if(entity.state===EntityState.DODGING)ctx.globalAlpha=.82;

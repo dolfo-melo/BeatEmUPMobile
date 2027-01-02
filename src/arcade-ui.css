@@ -90,3 +90,10 @@
 }
 .fighter-grid .fighter-name{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:clamp(8px,2.2dvh,12px)}
 .duel-pause .pause-icon{width:13px;height:16px;border-left:4px solid currentColor;border-right:4px solid currentColor;display:block}
+
+/* Six independent touch actions, including a jump button on all duel fighters. */
+.duel-screen .touch-controls[data-duel-jump="true"] .actions{grid-template-columns:repeat(3,clamp(44px,13.5dvh,68px));gap:clamp(3px,1.1dvh,7px)}
+.duel-screen .touch-controls[data-duel-jump="true"] .actions button[data-action="KeyR"]{grid-column:3;grid-row:2;align-self:auto}
+.duel-screen .touch-controls[data-duel-jump="true"] .actions button[data-action="Space"]{grid-column:3;grid-row:1;color:#b1ffdd;border-color:#71e6b2;background:#1d433ee8}
+.duel-screen .touch-controls[data-duel-jump="true"] .actions button[data-action="KeyL"]{grid-column:1;grid-row:2}
+.duel-screen .touch-controls[data-duel-jump="true"] .actions button[data-action="KeyE"]{grid-column:2;grid-row:2}

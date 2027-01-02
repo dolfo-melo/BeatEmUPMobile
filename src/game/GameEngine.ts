@@ -22,7 +22,7 @@ export class GameEngine {
   private player: Player;
   private feedback=new FightFeedback();
   private attachArt(entity:Entity,kind:FighterId){
-    if(this.remix)entity.renderOverride=ctx=>drawStoryFighter(ctx,entity,kind,true,true,false,undefined,arcadeArtScale(kind,entity.scale));
+    if(this.remix)entity.renderOverride=ctx=>drawStoryFighter(ctx,entity,kind,true,true,false,undefined,arcadeArtScale(kind,entity.scale),this.canvas.width);
   }
   private hit(attacker:Entity,target:Entity,damage:number,hero:boolean){
     if(this.remix)this.feedback.hit(attacker,target,damage,hero);

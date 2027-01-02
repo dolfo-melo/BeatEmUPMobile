@@ -29,7 +29,7 @@ export class FightFeedback {
     this.announcement=text;this.announceTime=72;
     sound('ready',.27);
   }
-  observe(entity:Entity,isHero:boolean){
+  observe(entity:Entity,isHero:boolean,onGround=true){
     const previous=this.lastStates.get(entity);
     if(entity.state!==previous){
       this.lastStates.set(entity,entity.state);
@@ -40,7 +40,7 @@ export class FightFeedback {
       }
       if(entity.state===EntityState.DEAD)sound('ko',.58);
     }
-    if(entity.state===EntityState.WALKING){
+    if(entity.state===EntityState.WALKING&&onGround){
       const tick=(this.footTimers.get(entity)||0)+1;this.footTimers.set(entity,tick);
       if(tick%15===0){sound('step',isHero?.20:.10);this.burst(entity.x,entity.y,2,'#e5c197',true);}
     }else this.footTimers.set(entity,0);
@@ -51,6 +51,11 @@ export class FightFeedback {
     if(kind==='dodge'){sound('dodge',.38);this.burst(entity.x,entity.y,8,'#c8dbeb',true);if(hero&&this.effects)this.comic.emit('dodge',entity.x,entity.y-205,entity.facing);}
     else if(kind==='jump'){sound('whoosh',.18);this.burst(entity.x,entity.y,4,'#e5c197',true);}
     else {sound('step',hero?(kind==='land'?.37:.25):.10);this.burst(entity.x,entity.y,kind==='land'?8:3,'#e5c197',true);if(kind==='land'&&hero&&this.effects)this.comic.emit('land',entity.x+entity.facing*52,entity.y-55,entity.facing);}
+  }
+  propImpact(x:number,y:number,broken:boolean,hero:boolean,direction:1|-1){
+    sound(broken?'heavy':'jab',hero?.47:.25);this.burst(x,y,broken?15:5,'#d6aa70',true);
+    if(this.effects)this.comic.emit(broken?'heavy':'jab',x,y-65,direction);
+    this.shake=Math.max(this.shake,broken?4:1);if(broken)this.label(x,y-65,'QUEBROU!','#ffcc71',20);
   }
   defeat(){sound('ko',.55);}
   hit(attacker:Entity,target:Entity,damage:number,hero:boolean,counter=false,heavyOverride?:boolean){

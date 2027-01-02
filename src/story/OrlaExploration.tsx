@@ -4,6 +4,7 @@ import {FightFeedback,STORY_SOUNDS} from './FightFeedback';
 import {audioManager} from '../game/AudioManager';
 import {EntityState} from '../types';
 import {drawStoryFighter,preloadStoryArt} from './StoryFighterArt';
+import {FIGHTERS,MANGROVE_CRAB_SIZE} from '../duel/roster';
 import {cameraFor,spawn,walkStep,near,KIOSK_X,GROUND,VIEW_WIDTH,STAGES,initialMangue,mangueStep,clearedMangue,emptyCombat,attackPose,initialRiver,riverStep,riverArrived,RIVER_LENGTH,ENEMY_STATS,DODGE_TIME,STRIKE_TIME,WALK_SPEED,faceForAttack} from './exploration';
 import type {Checkpoint,Stage,MangueState} from './exploration';
 import MobileControls from '../MobileControls';
@@ -125,7 +126,7 @@ export default function OrlaExploration({checkpoint,stage='orla',portrait,onKios
         if(e.hp<=0&&art.visualTime>45)continue;
         ctx.save();ctx.filter=e.hit>0?'brightness(1.4)':'hue-rotate(35deg) saturate(.75) brightness(.78)';
         if(e.hp<=0)ctx.globalAlpha=Math.max(0,1-art.visualTime/45);
-        drawStoryFighter(ctx,art,'crab',Math.abs(e.vx)>100,false,false,e.strike>0?{progress:1-e.strike/STRIKE_TIME,active:e.strike<=STRIKE_TIME-.09&&e.strike>STRIKE_TIME-.20}:undefined);ctx.restore();
+        drawStoryFighter(ctx,art,'crab',Math.abs(e.vx)>100,false,false,e.strike>0?{progress:1-e.strike/STRIKE_TIME,active:e.strike<=STRIKE_TIME-.09&&e.strike>STRIKE_TIME-.20}:undefined,art.scale*MANGROVE_CRAB_SIZE/FIGHTERS.crab.size);ctx.restore();
         if(e.hp<=0)continue;
         ctx.fillStyle='#14251b';ctx.fillRect(e.x-24,GROUND-132*art.scale/.56,48,6);ctx.fillStyle=e.wind>0?'#fbbf24':'#a3e635';ctx.fillRect(e.x-24,GROUND-132*art.scale/.56,48*e.hp/ENEMY_STATS[e.kind].hp,6);
         if(e.wind>0){ctx.fillStyle='#fbbf24';ctx.font='bold 25px system-ui';ctx.textAlign='center';ctx.fillText('!',e.x,GROUND-150*art.scale/.56);}
