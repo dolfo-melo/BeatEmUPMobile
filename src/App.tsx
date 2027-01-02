@@ -89,7 +89,7 @@ export default function App(){
   if(story)return <StoryChapter onMenu={leaveStory} onNewDemo={()=>start(true)} portrait={portrait} muted={muted} volume={volume} requestLandscape={requestLandscape}/>;
   if(!playing)return <main className="menu-screen" onPointerDown={()=>audioManager.unlock(theme)} onPointerUpCapture={()=>audioManager.unlock(theme)}>
     <section className={`menu-panel mode-panel ${section==='duel'?'duel-panel':''}`}>
-      <header className="arcade-brand"><div className="brand-title"><h1><span>SUNSET</span><span>BRAWLER</span></h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">v0.7.7 ALPHA · MOBILE</p></div><div aria-hidden="true" className="brand-art"><i className="brand-rival"/><i className="brand-hero"/></div></header>
+      <header className="arcade-brand"><div className="brand-title"><h1><span>SUNSET</span><span>BRAWLER</span></h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">v0.7.8 ALPHA · MOBILE</p></div><div aria-hidden="true" className="brand-art"><i className="brand-rival"/><i className="brand-hero"/></div></header>
       <div className="mode-body">
         <div className="mode-tabs" role="tablist" aria-label="Modos de jogo"><button role="tab" aria-selected={section==='beat'} onClick={()=>setSection('beat')}>BEAT 'EM UP</button><button role="tab" aria-selected={section==='duel'} onClick={()=>setSection('duel')}>LUTA STREET FIGHT</button></div>
         {section==='beat'?<nav>

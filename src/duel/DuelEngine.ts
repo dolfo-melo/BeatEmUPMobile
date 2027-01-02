@@ -230,7 +230,7 @@ export class DuelEngine{
     else{ctx.fillStyle='#906b50';ctx.fillRect(-8,-8,STAGE_WIDTH+16,STAGE_HEIGHT+16);}
     // Draw both at a shared ground plane; larger atlas sprites for the duel.
     for(const prop of this.props)drawProp(ctx,prop,this.config.effects);
-    const render=(actor:Entity,id:typeof this.config.player,j:JumpState)=>drawStoryFighter(ctx,actor,id,false,false,true,{progress:actor.visualProgress,active:!!actor.getAttackHitbox(),airborne:j.height>0,groundY:FLOOR});
+    const render=(actor:Entity,id:typeof this.config.player,j:JumpState)=>drawStoryFighter(ctx,actor,id,false,false,true,{progress:actor.visualProgress,active:!!actor.getAttackHitbox(),airborne:j.height>0,groundY:FLOOR},undefined,STAGE_WIDTH);
     render(this.player,this.config.player,this.jumps[0]);render(this.enemy,this.config.opponent,this.jumps[1]);
     for(const actor of [this.player,this.enemy])if(actor===this.player?this.stats.guard:this.enemy.guarding&&!specialLocked(this.casts[1])&&this.jumps[1].height===0){ctx.save();ctx.strokeStyle='#93c5fd';ctx.globalAlpha=.65;ctx.lineWidth=4;ctx.beginPath();const a=actor.facing===1?0:Math.PI;ctx.arc(actor.x,actor.y-110,85,a-1.1,a+1.1);ctx.stroke();ctx.restore();}
     if(this.enemy.state===EntityState.WINDING_UP&&!this.casts[1]&&this.stats.phase==='fight'){ctx.save();ctx.textAlign='center';ctx.font='900 30px system-ui';ctx.fillStyle='#facc15';ctx.strokeStyle='#0f172a';ctx.lineWidth=5;ctx.strokeText('!',this.enemy.x,FLOOR-260);ctx.fillText('!',this.enemy.x,FLOOR-260);ctx.restore();}
