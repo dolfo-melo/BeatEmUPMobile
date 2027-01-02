@@ -43,20 +43,21 @@ export function visualPose(state:EntityState,ticks:number,progress:number,active
   }
   return {frame,lean,bob,squash};
 }
-export function drawStoryFighter(ctx:CanvasRenderingContext2D,entity:Entity,kind:Fighter,running=false,showHealth=true,fallback=true,pose?:{progress:number;active:boolean;airborne?:boolean;groundY?:number}):boolean{
+export function drawStoryFighter(ctx:CanvasRenderingContext2D,entity:Entity,kind:Fighter,running=false,showHealth=true,fallback=true,pose?:{progress:number;active:boolean;airborne?:boolean;groundY?:number},renderScale?:number):boolean{
   const sheet=sheets.get(kind);
   if(!sheet?.complete||!sheet.naturalWidth){if(fallback)entity.draw(ctx);return false;}
   const {frame:cel,bob,lean,squash}=visualPose(entity.state,entity.visualTime,pose?.progress??entity.visualProgress,pose?.active??!!entity.getAttackHitbox(),running);
   const frame=pose?.airborne&&(entity.state===EntityState.IDLE||entity.state===EntityState.WALKING)?6:cel;
-  const size=FIGHTERS[kind].size*Math.min(entity.scale,kind==='crab'||kind==='boss1'?1.5:1.65);
+  const artScale=Math.min(renderScale??entity.scale,kind==='crab'||kind==='boss1'?1.5:1.65);
+  const size=FIGHTERS[kind].size*artScale;
   ctx.save();ctx.translate(entity.x,entity.y);
-  ctx.fillStyle='rgba(22,17,14,.30)';ctx.beginPath();ctx.ellipse(0,1+(pose?.groundY??entity.y)-entity.y,32*entity.scale,8*entity.scale,0,0,Math.PI*2);ctx.fill();
-  ctx.scale(entity.facing,1);ctx.translate(0,bob*entity.scale);ctx.rotate(lean);ctx.scale(1,squash);
+  ctx.fillStyle='rgba(22,17,14,.30)';ctx.beginPath();ctx.ellipse(0,1+(pose?.groundY??entity.y)-entity.y,32*artScale,8*artScale,0,0,Math.PI*2);ctx.fill();
+  ctx.scale(entity.facing,1);ctx.translate(0,bob*artScale);ctx.rotate(lean);ctx.scale(1,squash);
   if(entity.state===EntityState.DODGING)ctx.globalAlpha=.82;
   ctx.drawImage(sheet,(frame%4)*SIZE,Math.floor(frame/4)*SIZE,SIZE,SIZE,-size/2,-size*244/256,size,size);
   ctx.restore();
   if(showHealth&&entity.hp<entity.maxHp&&entity.hp>0&&kind!=='hero'){
-    const y=entity.y-size*.91,w=Math.min(105,58*entity.scale);
+    const y=entity.y-size*.91,w=Math.min(105,58*artScale);
     ctx.fillStyle='#0f172acc';ctx.fillRect(entity.x-w/2,y,w,6);
     ctx.fillStyle='#fb7185';ctx.fillRect(entity.x-w/2,y,w*entity.hp/entity.maxHp,6);
   }

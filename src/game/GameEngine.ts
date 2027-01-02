@@ -6,7 +6,9 @@ import { EntityState, GameStats, PHASE_TARGETS, Rect } from '../types';
 import { audioManager } from './AudioManager';
 import { FightFeedback, STORY_SOUNDS } from '../story/FightFeedback';
 import { drawStoryFighter, preloadStoryArt } from '../story/StoryFighterArt';
+import {arcadeArtScale} from '../duel/roster';
 import type { FighterId } from '../duel/roster';
+import {arcadeArena} from './arenas';
 import type { Entity } from './Entity';
 
 /**
@@ -20,7 +22,7 @@ export class GameEngine {
   private player: Player;
   private feedback=new FightFeedback();
   private attachArt(entity:Entity,kind:FighterId){
-    if(this.remix)entity.renderOverride=ctx=>drawStoryFighter(ctx,entity,kind,true,true,false);
+    if(this.remix)entity.renderOverride=ctx=>drawStoryFighter(ctx,entity,kind,true,true,false,undefined,arcadeArtScale(kind,entity.scale));
   }
   private hit(attacker:Entity,target:Entity,damage:number,hero:boolean){
     if(this.remix)this.feedback.hit(attacker,target,damage,hero);
@@ -101,18 +103,13 @@ export class GameEngine {
     this.spawnEnemies();
 
     // Preload phase background images
-    const bgPaths: [number, string][] = [
-      [1, '/background/mobile/phase-1.webp'],
-      [2, '/background/mobile/phase-2.webp'],
-      [3, '/background/mobile/phase-3.webp'],
-      [4, '/background/mobile/phase-4.webp'],
-      [5, '/background/mobile/phase-5.webp'],
-    ];
-    bgPaths.forEach(([phase, path]) => {
-      const img = new Image();
-      img.src = path;
-      this.backgroundImages.set(phase, img);
-    });
+    for(let phase=1;phase<=5;phase++){
+      const img=new Image();
+      const path=arcadeArena(phase,this.remix).path;
+      if(this.remix)img.onerror=()=>{img.onerror=null;img.src=arcadeArena(phase,false).path;};
+      img.src=path;
+      this.backgroundImages.set(phase,img);
+    }
 
     // Setup decorative background elements
     for(let i=0; i<10; i++) {
@@ -269,8 +266,10 @@ export class GameEngine {
 
     // Ground boundaries in the shared widescreen coordinate space
     this.player.x = Math.max(ACTOR_MARGIN, Math.min(this.isTransitioning ? STAGE_WIDTH + 50 : STAGE_WIDTH - ACTOR_MARGIN, this.player.x));
-    this.player.y = Math.max(FLOOR_TOP, Math.min(FLOOR_BOTTOM, this.player.y));
+    const floorTop=arcadeArena(this.phase,this.remix).floorTop;
+    this.player.y = Math.max(floorTop, Math.min(FLOOR_BOTTOM, this.player.y));
     this.player.update(this.timeScale * this.deltaTime);
+    if(this.remix)this.player.y=Math.max(floorTop,Math.min(FLOOR_BOTTOM,this.player.y));
 
     if(this.remix)this.feedback.observe(this.player,true);
     // Player Combat Collision (Normal Attacks)
@@ -310,6 +309,7 @@ export class GameEngine {
     this.enemies.forEach((enemy, idx) => {
       enemy.updateAI(this.timeScale * this.deltaTime); 
       enemy.update(this.timeScale * this.deltaTime);
+      if(this.remix)enemy.y=Math.max(floorTop,Math.min(FLOOR_BOTTOM,enemy.y));
 
       if(this.remix)this.feedback.observe(enemy,false);
       const eAttack = enemy.getAttackHitbox();
@@ -382,7 +382,8 @@ export class GameEngine {
           damage: isEnemieTwo ? 8 : 6
       };
 
-      const enemy = new Enemy(side, FLOOR_TOP + Math.random() * (FLOOR_BOTTOM - FLOOR_TOP), config.color, false, config.hp, config.scale);
+      const floorTop=arcadeArena(this.phase,this.remix).floorTop;
+      const enemy = new Enemy(side, floorTop + Math.random() * (FLOOR_BOTTOM - floorTop), config.color, false, config.hp, config.scale);
       this.attachArt(enemy,isEnemieTwo?'rival':'drunk');
       enemy.attackDamage = config.damage;
       enemy.setTarget(this.player);
@@ -548,15 +549,15 @@ export class GameEngine {
         this.ctx.textAlign = 'center';
         this.ctx.shadowColor = 'rgba(0,0,0,0.5)';
         this.ctx.shadowBlur = 10;
-        this.ctx.fillText('ANOTHER DAY IN...', 0, -35); // Adjusted Y for larger font
+        this.ctx.fillText('MAIS UM DIA NA...', 0, -35); // Adjusted Y for larger font
         
-        // Line 2: IN SIRIGABA BEACH (Fades in middle, fades out with finalFade)
+        // Line 2: ORLA DE ARAMAR (Fades in middle, fades out with finalFade)
         this.ctx.globalAlpha = op2 * finalFade;
         this.ctx.font = 'bold 34px "Press Start 2P", monospace'; // INCREASED FONT SIZE for impact
         this.ctx.fillStyle = '#ffffff'; 
         this.ctx.shadowColor = op2 > 0.8 ? 'rgba(255, 255, 255, 0.6)' : 'transparent';
         this.ctx.shadowBlur = 20;
-        this.ctx.fillText('SIRIGABA BEACH', 0, 35); // Adjusted Y for larger font
+        this.ctx.fillText('ORLA DE ARAMAR', 0, 35); // Adjusted Y for larger font
         
         this.ctx.restore();
     }

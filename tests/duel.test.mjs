@@ -110,3 +110,32 @@ test('remix mode selects new renderers for all enemy types without enabling them
   enhanced.spawnBoss(200,2);assert.equal(typeof enhanced.currentBoss.renderOverride,'function');
   enhanced.spawnBoss(400,2.5);assert.equal(typeof enhanced.currentBoss.renderOverride,'function');
 });
+
+test('Costa de Aramar stages are distinct, optimized, and shared by the enhanced demo and Street Fight',async()=>{
+  const {ARENAS,ARAMAR_STAGES,arcadeArena}=await moduleFrom("export {ARENAS} from './src/duel/roster';export {ARAMAR_STAGES,arcadeArena} from './src/game/arenas';");
+  assert.equal(ARAMAR_STAGES.length,5);assert.equal(ARENAS.length,6);
+  assert.equal(ARENAS[0].name,'Orla de Aramar');
+  assert.equal(new Set(ARAMAR_STAGES.map(a=>a.path)).size,5);
+  for(let i=0;i<5;i++){
+    const a=ARAMAR_STAGES[i];assert.equal(ARENAS[i].path,a.path);assert.equal(arcadeArena(i+1,true).path,a.path);
+    assert.equal(arcadeArena(i+1,false).path,`/background/mobile/phase-${i+1}.webp`);
+    assert.ok(a.floorTop>=300&&a.floorTop<400);
+    const file=readFileSync('public'+a.path);
+    assert.equal(file.toString('ascii',0,4),'RIFF');assert.equal(file.toString('ascii',8,12),'WEBP');assert.ok(file.length<230000);
+    // VP8 lossy frame width and height are 14-bit little-endian values.
+    assert.equal(file.toString('ascii',12,16),'VP8 ');assert.equal(file.readUInt16LE(26)&0x3fff,1088);assert.equal(file.readUInt16LE(28)&0x3fff,612);
+  }
+});
+test('EnemieTwo stands slightly higher than hero; Maromba matches the former arcade EnemieTwo height',async()=>{
+  const {FIGHTERS,arcadeArtScale}=await moduleFrom("export {FIGHTERS,arcadeArtScale} from './src/duel/roster';");
+  // Standing idle atlas alpha bounds: hero 231, Capanga 232 and Maromba 238 px.
+  const hero=FIGHTERS.hero.size*231/256;
+  const rival=FIGHTERS.rival.size*arcadeArtScale('rival',1.3)*232/256;
+  const boss=FIGHTERS.boss1.size*arcadeArtScale('boss1',2)*238/256;
+  const formerRival=198*1.3*232/256;
+  assert.ok(rival/hero>1.04&&rival/hero<1.10);
+  assert.ok(Math.abs(boss/formerRival-1)<.015);
+  assert.ok(boss>rival);assert.equal(arcadeArtScale('crab',2.5),2.5);
+  // Duel uses one common zoom, so the same relative proportions remain.
+  assert.ok(FIGHTERS.rival.size*232>FIGHTERS.hero.size*231);
+});
