@@ -37,5 +37,5 @@ public class MainActivity extends BridgeActivity {
 }
 `);
 const gradle = 'android/app/build.gradle';
-writeFileSync(gradle,readFileSync(gradle,'utf8').replace(/versionCode\s+\d+/, 'versionCode 13').replace(/versionName\s+"[^"]+"/,'versionName "0.7.6-alpha"'));
+writeFileSync(gradle,readFileSync(gradle,'utf8').replace(/versionCode\s+\d+/, 'versionCode 14').replace(/versionName\s+"[^"]+"/,'versionName "0.7.7-alpha"'));
 runCap('sync','android');

@@ -15,17 +15,17 @@ export const beginSpecial=(profile:SpecialProfile,x:number,direction:1|-1):Speci
 export const specialLocked=(cast:SpecialCast|null)=>!!cast&&!cast.cancelled&&cast.age<cast.profile.charge+cast.profile.active+cast.profile.recovery;
 export const specialCharging=(cast:SpecialCast|null)=>!!cast&&!cast.cancelled&&cast.age<cast.profile.charge;
 export const specialRadius=(cast:SpecialCast)=>cast.profile.radius*Math.min(1,Math.max(0,(cast.age-cast.profile.charge+1)/cast.profile.active));
-export function stepSpecial(cast:SpecialCast,targetX:number,interrupted:boolean){
+export function stepSpecial(cast:SpecialCast,targetX:number,interrupted:boolean,targetHeight=0){
  const next={...cast,age:cast.age+1,orbs:[...cast.orbs]};
  const p=next.profile;let hits=0;
  // Charging can be interrupted. Orbs that were already released remain in play.
  if(interrupted)next.cancelled=true;
  if(!next.cancelled&&next.age===p.charge&&p.kind==='orbs')next.orbs.push({x:next.x+next.direction*45,direction:next.direction,life:96});
  if(!next.cancelled&&next.age===p.charge+32&&p.kind==='orbs')next.orbs.push({x:next.x+next.direction*45,direction:next.direction,life:96});
- if(!next.cancelled&&p.kind!=='orbs'&&!next.hit&&next.age>=p.charge&&next.age<p.charge+p.active&&Math.abs(targetX-next.x)<=specialRadius(next)+22){next.hit=true;hits++;}
+ if(!next.cancelled&&p.kind!=='orbs'&&targetHeight<=(p.kind==='quake'?24:75)&&!next.hit&&next.age>=p.charge&&next.age<p.charge+p.active&&Math.abs(targetX-next.x)<=specialRadius(next)+22){next.hit=true;hits++;}
  next.orbs=next.orbs.flatMap(orb=>{
    const x=orb.x+orb.direction*10,life=orb.life-1;
-   if(Math.abs(targetX-(orb.x+x)/2)<=39){hits++;return [];}
+   if(targetHeight<=121&&Math.abs(targetX-(orb.x+x)/2)<=39){hits++;return [];}
    return life>0&&x>-50&&x<1138?[{...orb,x,life}]:[];
  });
  const finished=!specialLocked(next)&&next.orbs.length===0;
