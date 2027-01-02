@@ -11,6 +11,7 @@ import {DEFAULT_DUEL} from './duel/roster';
 import {arcadeArena,ARAMAR_STAGES} from './game/arenas';
 import type {DuelConfig} from './duel/roster';
 import './index.css';
+import './arcade-ui.css';
 
 const initialStats: GameStats = {
   hp:100,maxHp:100,chaos:0,multiplier:1,phase:1,streak:0,targetChaos:100,
@@ -88,13 +89,13 @@ export default function App(){
   if(story)return <StoryChapter onMenu={leaveStory} onNewDemo={()=>start(true)} portrait={portrait} muted={muted} volume={volume} requestLandscape={requestLandscape}/>;
   if(!playing)return <main className="menu-screen" onPointerDown={()=>audioManager.unlock(theme)} onPointerUpCapture={()=>audioManager.unlock(theme)}>
     <section className={`menu-panel mode-panel ${section==='duel'?'duel-panel':''}`}>
-      <header><h1>SUNSET<br/>BRAWLER</h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">MOBILE · v0.7.5 ALPHA</p></header>
+      <header className="arcade-brand"><div className="brand-title"><h1><span>SUNSET</span><span>BRAWLER</span></h1><span className="chaos-badge">CHAOS BEACH</span><p className="version">v0.7.6 ALPHA · MOBILE</p></div><div aria-hidden="true" className="brand-art"><i className="brand-rival"/><i className="brand-hero"/></div></header>
       <div className="mode-body">
         <div className="mode-tabs" role="tablist" aria-label="Modos de jogo"><button role="tab" aria-selected={section==='beat'} onClick={()=>setSection('beat')}>BEAT 'EM UP</button><button role="tab" aria-selected={section==='duel'} onClick={()=>setSection('duel')}>LUTA STREET FIGHT</button></div>
         {section==='beat'?<nav>
-          <button className="primary" onClick={startStory}><strong>MODO HISTÓRIA</strong><small>Capítulo 1 · Confusão na orla</small></button>
-          <button className="primary" onClick={()=>start(true)}><strong>NOVA DEMO</strong><small>5 arenas da Costa de Aramar · novos sprites e efeitos</small></button>
-          <button className="classic-button" onClick={()=>start(false)}><strong>DEMO CLÁSSICA</strong><small>Arcade original · 5 fases</small></button>
+          <button className="primary mode-link featured" onClick={()=>start(true)}><strong>NOVA DEMO</strong><small>5 arenas · Costa de Aramar</small></button>
+          <button className="primary mode-link story-link" onClick={startStory}><strong>MODO HISTÓRIA</strong><small>Capítulo 1 · Confusão na orla</small></button>
+          <button className="classic-button mode-link" onClick={()=>start(false)}><strong>DEMO CLÁSSICA</strong><small>Arcade original · 5 fases</small></button>
           <p className="manual">Joystick · Jab · Forte · Esquiva · Especial</p>
         </nav>:<DuelSetup config={duelConfig} onChange={setDuelConfig} onStart={startDuel}/>}
         {config}
@@ -107,10 +108,10 @@ export default function App(){
     <div className="arena-backdrop" style={{backgroundImage:`url('${arcadeArena(stats.phase,remix).path}')`}}/>
     <div className="arena"><canvas ref={canvas} width={STAGE_WIDTH} height={STAGE_HEIGHT} tabIndex={0} aria-label="Arena de combate 16:9"/></div>
     <header className="hud">
-      <div className="health hud-panel"><div className="hud-label"><span>PLAYER HEALTH</span><b>{Math.ceil(hp)}%</b></div><div className="bar"><div className={hp<35?'low':''} style={{width:`${hp}%`}}/></div>
+      <div className="health hud-panel"><div className="hud-label"><span>VIDA</span><b>{Math.ceil(hp)}%</b></div><div className="bar"><div className={hp<35?'low':''} style={{width:`${hp}%`}}/></div>
         <div className="special"><span>ESPECIAL</span><div className="special-bar"><i style={{width:`${stats.specialUnlocked?special:0}%`}}/></div><b>{!stats.specialUnlocked?'FASE 3':stats.specialCooldown>0?'WAIT':'READY'}</b></div></div>
       <div className="score hud-panel"><span className="hud-label">CHAOS POINTS</span><strong>{stats.chaos.toString().padStart(6,'0')}</strong><div className="phase"><b>FASE {stats.phase}/5</b>{remix&&<span className="arena-location">{ARAMAR_STAGES[stats.phase-1]?.name}</span>}<span>META {stats.targetChaos}</span></div></div>
-      <div className="right-hud"><div className="streak hud-panel"><span>STREAK</span><strong>{stats.streak}</strong></div><div className={`mult ${stats.multiplier>1?'boost':''}`}><span>MULT</span><strong>x{stats.multiplier}</strong></div><div className="hud-buttons"><button aria-label={muted?'Ativar música':'Silenciar música'} aria-pressed={!muted} onClick={toggleMusic}>{muted?'♪×':'♪'}</button><button aria-label="Pausar" onClick={()=>engine.current?.togglePause()}>Ⅱ</button></div></div>
+      <div className="right-hud"><div className="streak hud-panel"><span>COMBO</span><strong>{stats.streak}</strong></div><div className={`mult ${stats.multiplier>1?'boost':''}`}><span>MULT.</span><strong>x{stats.multiplier}</strong></div><div className="hud-buttons"><button aria-label={muted?'Ativar música':'Silenciar música'} aria-pressed={!muted} onClick={toggleMusic}>{muted?'♪×':'♪'}</button><button aria-label="Pausar" onClick={()=>engine.current?.togglePause()}>Ⅱ</button></div></div>
     </header>
     {stats.isBossActive&&<div className="boss-alert">⚠ BOSS</div>}
     <MobileControls enabled={!overlay&&!portrait} specialUnlocked={stats.specialUnlocked} specialCooldown={stats.specialCooldown} onInput={input}/>
